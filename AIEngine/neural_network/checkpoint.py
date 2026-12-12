@@ -96,7 +96,7 @@ class ModelStore:
 
     def active(self) -> dict:
         if not self.active_path.exists():
-            raise ModelError("No model is active yet. Train a model first.")
+            raise ModelError("No model is active yet. Answers will work when training is finished.")
         return json.loads(self.active_path.read_text("utf-8"))
 
     def activate(self, version: str) -> None:

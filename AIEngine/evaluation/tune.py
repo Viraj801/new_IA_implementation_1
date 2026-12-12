@@ -21,7 +21,10 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="python -m AIEngine.evaluation.tune")
     parser.add_argument("--version", required=True)
-    version = parser.parse_args().version
+    tune(parser.parse_args().version)
+
+
+def tune(version: str) -> None:
     models = ModelStore(data_root())
     checkpoint = models.load(version)
     documents, questions = load("practice")

@@ -5,6 +5,7 @@ Run: python -m AIEngine.training.train prepare
 Running the second command again continues from the last saved point.
 """
 import argparse
+import io
 import json
 import math
 import random
@@ -16,6 +17,8 @@ import numpy as np
 import torch
 
 from ..config import data_root
+from ..errors import ModelError
+from ..evaluation.tune import tune
 from ..neural_network import Config, Transformer
 from ..neural_network.checkpoint import ModelStore
 from ..neural_network.optimizer import Adam, learning_rate
@@ -220,6 +223,34 @@ def run(version: str, config: Config, language_steps: int, epochs: int, batch: i
     progress.save()
 
 
+def preview(version: str) -> str:
+    """Use the newest saved point of a running training as an early, weaker model."""
+    path = folder() / f"progress-{version}.pt"
+    age = time.time() - path.stat().st_mtime if path.exists() else None
+    if age is None:
+        raise ModelError("Training has not saved anything yet. Try again in 10 minutes.")
+    # Training replaces this file every 10 minutes. Reading it at that moment could stop
+    # the training, so only read it when the next save is not close.
+    if SAVE_SECONDS - 90 < age < SAVE_SECONDS + 120:
+        raise ModelError("Training is about to save. Try again in 4 minutes.")
+    saved = torch.load(io.BytesIO(path.read_bytes()), weights_only=True)
+    if saved["stage"] != "answers" or saved["step"] < 500:
+        raise ModelError("The model is still learning language and cannot answer yet. "
+                         "Try again later.")
+    model = Transformer(Config(**saved["config"]))
+    with torch.no_grad():
+        for name, value in model.params.items():
+            value.copy_(saved["weights"][name])
+    name = f"{version}-preview-{saved['step']}"
+    store = ModelStore(data_root())
+    if name not in store.versions():
+        store.save(name, model, Tokenizer.load(folder() / "tokenizer.json"),
+                   {"purpose": "answers", "preview": True})
+    tune(name)
+    store.activate(name)
+    return name
+
+
 def _stay_awake() -> None:
     """Ask Windows not to sleep until this program ends. Closing the lid may still do so."""
     if sys.platform == "win32":
@@ -263,6 +294,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m AIEngine.training.train")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("prepare")
+    commands.add_parser("preview").add_argument("--version", required=True)
     command = commands.add_parser("run")
     command.add_argument("--version", required=True)
     command.add_argument("--width", type=int, default=192)
@@ -274,6 +306,11 @@ def main() -> None:
     args = parser.parse_args()
     if args.command == "prepare":
         prepare()
+    elif args.command == "preview":
+        try:
+            print(f"Active: {preview(args.version)}. This early model makes more mistakes.")
+        except ModelError as error:
+            sys.exit(f"Error: {error}")
     else:
         run(args.version, Config(VOCABULARY, args.width, args.layers), args.language_steps,
             args.epochs, args.batch, args.rate)
