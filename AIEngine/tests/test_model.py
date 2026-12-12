@@ -74,9 +74,9 @@ def test_automatic_gradients_match_measured_ones():
         flat, index = value.detach().view(-1), int(value.grad.abs().argmax())
         original = float(flat[index])
         flat[index] = original + 1e-5
-        higher = float(loss())
+        higher = float(loss().detach())
         flat[index] = original - 1e-5
-        lower = float(loss())
+        lower = float(loss().detach())
         flat[index] = original
         assert (higher - lower) / 2e-5 == pytest.approx(float(value.grad.view(-1)[index]),
                                                          rel=1e-3, abs=1e-8)

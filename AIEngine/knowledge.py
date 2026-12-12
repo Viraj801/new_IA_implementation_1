@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .bundles import BundleError, KnowledgeStore
 from .config import data_root
+from .errors import ModelError
 from .ingestion import DraftStore, ReadError
 from .ingestion.drafts import describe
 from .retrieval import SearchEngine
@@ -26,6 +27,9 @@ def main() -> int:
     search = commands.add_parser("search", help="find passages")
     search.add_argument("question")
     search.add_argument("--space", required=True)
+    ask = commands.add_parser("ask", help="get an answer from our model")
+    ask.add_argument("question")
+    ask.add_argument("--space", required=True)
     synonym = commands.add_parser("synonym", help="add words that mean the same")
     synonym.add_argument("phrases", nargs="+")
     synonym.add_argument("--space", required=True)
@@ -59,6 +63,18 @@ def main() -> int:
         elif args.command == "synonym":
             engine.set_synonyms(args.space, engine.synonyms(args.space) + [args.phrases])
             print("Done")
+        elif args.command == "ask":
+            # Loaded here because PyTorch is slow to start and other commands do not need it.
+            from .inference.answer import Answerer
+            from .neural_network.checkpoint import ModelStore
+            answer = Answerer(engine, ModelStore(store.root).load()).ask(args.space,
+                                                                         args.question)
+            print(answer.text)
+            for item in answer.sources:
+                place = describe(item)
+                print(f"Source: {item['fileName']}{', ' + place if place else ''}")
+            if answer.reason:
+                print(f"(Reason: {answer.reason})")
         elif args.command == "rebuild":
             print(f"Indexed {engine.rebuild(args.space)} passage(s)")
         else:
@@ -71,7 +87,7 @@ def main() -> int:
                       f"  (score {result.score:.2f}, covers {result.coverage:.0%})")
                 print("   " + result.passage["text"].replace("\n", "\n   "))
         return 0
-    except (BundleError, ReadError) as error:
+    except (BundleError, ReadError, ModelError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 

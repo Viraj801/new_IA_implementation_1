@@ -17,14 +17,11 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from ..errors import ModelError
 from ..tokenizer import Tokenizer
 from .transformer import Config, Transformer
 
 VERSION = re.compile(r"[a-z0-9][a-z0-9._-]{0,40}")
-
-
-class ModelError(Exception):
-    """A model problem, worded so it can be shown to the admin."""
 
 
 @dataclass
