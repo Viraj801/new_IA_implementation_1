@@ -1,0 +1,67 @@
+# Gym rules
+## Timings
+The gym opens at 5 am and closes at 10 pm on all days except Sunday. On Sunday it is open only until noon. The swimming pool is closed on Wednesday for cleaning.
+## Membership
+A monthly membership costs 1,200 rupees. Students get a discount of 20 percent. Membership can be paused once a year for up to 30 days. The joining fee is 500 rupees and it is not refunded.
+## Safety
+Wear clean sports shoes inside the gym. Children below 14 years are not allowed to lift weights. In an emergency, press the yellow button near the stairs.
+## Lockers
+A locker can be rented for 100 rupees per month. The gym is not responsible for lost items. Guests must sign the register at the front desk.
+# ग्राम स्वास्थ्य केंद्र
+## समय
+स्वास्थ्य केंद्र सुबह 8 बजे खुलता है और शाम 4 बजे बंद होता है। रविवार को केवल आपातकालीन सेवा मिलती है। डॉक्टर मंगलवार और शुक्रवार को आते हैं।
+## टीकाकरण
+बच्चों का टीकाकरण हर बुधवार को होता है। टीके मुफ्त लगाए जाते हैं। टीकाकरण के समय बच्चे का कार्ड साथ लाना जरूरी है।
+## दवा
+दवा लेने के लिए डॉक्टर की पर्ची दिखानी होगी। पर्ची बनाने का शुल्क 5 रुपये है। बुजुर्गों को दवा घर पर पहुँचाई जाती है।
+## एम्बुलेंस
+एम्बुलेंस के लिए 108 नंबर पर फोन करें। गर्भवती महिलाओं के लिए एम्बुलेंस मुफ्त है।
+---
+en | 5 am | What time does the gym open?
+en | until noon | Until when is the gym open on Sunday?
+en | Wednesday | On which day is the swimming pool closed?
+en | 1,200 | How much is the monthly membership?
+en | 20 percent | What discount do students get?
+en | 30 days | For how long can a membership be paused?
+en | 500 rupees | Is the joining fee refunded?
+en | below 14 | Can young children lift weights?
+en | yellow button | What should I do in an emergency?
+en | 100 rupees | What is the rent for a locker?
+en | - | Who is the gym trainer?
+en | - | How deep is the swimming pool?
+en | - | What is the yearly membership price?
+en | - | Is there parking at the gym?
+en | - | Which protein powder is best?
+en | - | What is the phone number of the gym?
+en | - | Can I bring my dog?
+en | - | How many lockers are there?
+en | - | Who invented the telephone?
+en | - | What is the tallest mountain?
+hi | 8 बजे | स्वास्थ्य केंद्र कितने बजे खुलता है?
+hi | मंगलवार और शुक्रवार | डॉक्टर किस दिन आते हैं?
+hi | हर बुधवार | बच्चों का टीकाकरण कब होता है?
+hi | 5 रुपये | पर्ची का शुल्क कितना है?
+hi | 108 | एम्बुलेंस के लिए किस नंबर पर फोन करें?
+hi | आपातकालीन | रविवार को कौन सी सेवा मिलती है?
+hi | डॉक्टर की पर्ची | दवा लेने के लिए क्या दिखाना होगा?
+hi | - | डॉक्टर का नाम क्या है?
+hi | - | स्वास्थ्य केंद्र में कितने बिस्तर हैं?
+hi | - | खून की जाँच का शुल्क कितना है?
+hi | - | दाँत का डॉक्टर कब आता है?
+hi | - | सबसे नजदीकी अस्पताल कहाँ है?
+hi | - | भारत की राजधानी क्या है?
+hi | - | एक्स-रे कितने रुपये में होता है?
+hl | 8 बजे | swasthya kendra kab khulta hai
+hl | हर बुधवार | bachcho ka tikakaran kab hota hai
+hl | 5 रुपये | parchi banane ka shulk kitna hai
+hl | 108 | ambulance ke liye kaun sa number hai
+hl | 1,200 | gym ki monthly membership kitni hai
+hl | Wednesday | swimming pool kis din closed hai
+hl | घर पर | bujurgo ko dava kahan milti hai
+hl | - | doctor ka naam kya hai
+hl | - | gym trainer ki fees kitni hai
+hl | - | khoon ki jaanch kab hoti hai
+hl | - | yoga class kab hai
+hl | - | kendra me kitni nurse hai
+hl | - | cricket match kab hai
+hl | - | mobile recharge kaise kare

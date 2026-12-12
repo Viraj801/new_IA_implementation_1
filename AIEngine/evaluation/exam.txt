@@ -1,0 +1,159 @@
+# Employee handbook
+## Working hours
+The office is open from 9:30 in the morning to 6:30 in the evening, Monday to Friday. Lunch break is 45 minutes long and starts at 1 pm. Employees who arrive more than three times late in a month lose half a day of leave.
+## Leave
+Every permanent employee gets 18 days of paid leave in a year. Sick leave is limited to 10 days per year. A doctor's certificate is needed when sick leave is longer than two days. Unused paid leave can be carried forward up to a maximum of 30 days. Maternity leave is 26 weeks.
+## Travel
+Travel requests must be approved by the department head at least five days before the trip. Hotel bills are paid up to 4,500 rupees per night. Claims must be sent to the accounts team within 15 days of returning.
+## Equipment
+New employees receive a laptop and a headset on their first day. Lost access cards cost 250 rupees to replace. Report a broken laptop to the IT desk on extension 412.
+# Water purifier manual
+## Installation
+Place the purifier on a flat wall at least 30 centimetres from any electric switch. The inlet water pressure should be between 0.3 and 3 bar. Throw away the first two tanks of water after installation.
+## Cleaning
+Wash the outer body with a soft wet cloth every week. The sediment filter must be changed every six months. The membrane lasts for about two years. Never clean the tank with soap.
+## Lights
+A red light means the tank is empty. A blinking blue light means the filter needs to be changed. A green light shows that the water is ready to drink.
+## Warranty
+The warranty is valid for 12 months from the date of purchase. Damage caused by high voltage is not covered by the warranty.
+# सरस्वती विद्यालय नियमावली
+## समय
+विद्यालय सुबह 7:45 बजे शुरू होता है और दोपहर 1:30 बजे बंद होता है। प्रार्थना सभा सुबह 7:50 बजे होती है। शनिवार को केवल चार घंटे की पढ़ाई होती है।
+## प्रवेश
+प्रवेश के लिए जन्म प्रमाणपत्र और दो फोटो जमा करने होंगे। कक्षा एक में प्रवेश की न्यूनतम आयु छह वर्ष है। प्रवेश फॉर्म का शुल्क 200 रुपये है।
+## फीस
+मासिक फीस हर महीने की 10 तारीख तक जमा करनी होगी। देर से फीस जमा करने पर 50 रुपये का जुर्माना लगता है। गरीब छात्रों को फीस में 40 प्रतिशत छूट मिलती है।
+## पुस्तकालय
+पुस्तकालय से एक बार में तीन किताबें ली जा सकती हैं। किताबें 14 दिन के अंदर लौटानी होती हैं। किताब खोने पर उसकी पूरी कीमत देनी होगी।
+## यूनिफॉर्म
+सोमवार से गुरुवार तक नीली शर्ट और भूरी पैंट पहननी होती है। शुक्रवार को सफेद यूनिफॉर्म पहनी जाती है।
+# गेहूँ की खेती
+## बुवाई
+गेहूँ की बुवाई का सही समय नवंबर का पहला पखवाड़ा है। एक एकड़ खेत के लिए 40 किलो बीज चाहिए। बीज को पाँच सेंटीमीटर गहराई पर बोना चाहिए।
+## सिंचाई
+पहली सिंचाई बुवाई के 21 दिन बाद करनी चाहिए। पूरी फसल में पाँच से छह बार पानी देना पड़ता है। कटाई से 15 दिन पहले सिंचाई बंद कर दें।
+## खाद
+एक एकड़ में 50 किलो यूरिया डालना चाहिए। गोबर की खाद बुवाई से एक महीना पहले खेत में मिलाएँ।
+## कटाई
+फसल अप्रैल में कटाई के लिए तैयार हो जाती है। अनाज को धूप में चार दिन सुखाकर भंडार में रखें।
+---
+en | 9:30 | When does the office open?
+en | 45 minutes | How long is the lunch break?
+en | 18 days | How many days of paid leave does a permanent employee get?
+en | doctor's certificate | When do I need a doctor's certificate for sick leave?
+en | maximum of 30 days | How much unused leave can be carried forward?
+en | 26 weeks | How long is maternity leave?
+en | department head | Who approves travel requests?
+en | 4,500 | What is the limit for hotel bills per night?
+en | within 15 days | When must travel claims be sent to accounts?
+en | laptop and a headset | What do new employees receive on the first day?
+en | 250 rupees | How much does it cost to replace a lost access card?
+en | extension 412 | Which extension should I call for a broken laptop?
+en | 0.3 and 3 bar | What should the inlet water pressure be?
+en | every six months | How often should the sediment filter be changed?
+en | two years | How long does the membrane last?
+en | tank is empty | What does a red light mean?
+en | water is ready | What does the green light show?
+en | 12 months | How long is the warranty valid?
+en | high voltage | Is damage from high voltage covered by the warranty?
+en | 30 centimetres | How far from an electric switch should the purifier be placed?
+hi | 7:45 | विद्यालय सुबह कितने बजे शुरू होता है?
+hi | चार घंटे | शनिवार को कितने घंटे पढ़ाई होती है?
+hi | जन्म प्रमाणपत्र | प्रवेश के लिए कौन से कागज जमा करने होंगे?
+hi | छह वर्ष | कक्षा एक में प्रवेश की न्यूनतम आयु क्या है?
+hi | 200 रुपये | प्रवेश फॉर्म का शुल्क कितना है?
+hi | 10 तारीख | मासिक फीस कब तक जमा करनी होती है?
+hi | 50 रुपये | देर से फीस जमा करने पर कितना जुर्माना लगता है?
+hi | 40 प्रतिशत | गरीब छात्रों को फीस में कितनी छूट मिलती है?
+hi | तीन किताबें | पुस्तकालय से एक बार में कितनी किताबें ले सकते हैं?
+hi | 14 दिन | किताबें कितने दिन में लौटानी होती हैं?
+hi | पूरी कीमत | किताब खोने पर क्या देना होगा?
+hi | सफेद यूनिफॉर्म | शुक्रवार को कौन सी यूनिफॉर्म पहनी जाती है?
+hi | नवंबर | गेहूँ की बुवाई का सही समय क्या है?
+hi | 40 किलो | एक एकड़ के लिए कितना बीज चाहिए?
+hi | पाँच सेंटीमीटर | बीज को कितनी गहराई पर बोना चाहिए?
+hi | 21 दिन | पहली सिंचाई कब करनी चाहिए?
+hi | 15 दिन पहले | कटाई से कितने दिन पहले सिंचाई बंद करें?
+hi | 50 किलो यूरिया | एक एकड़ में कितना यूरिया डालना चाहिए?
+hi | अप्रैल | फसल कटाई के लिए कब तैयार होती है?
+hi | चार दिन | अनाज को धूप में कितने दिन सुखाना चाहिए?
+hl | 7:45 | vidyalaya subah kitne baje shuru hota hai
+hl | 7:50 | prarthna sabha kab hoti hai
+hl | 1:30 | vidyalaya dopahar me kab band hota hai
+hl | छह वर्ष | kaksha ek me pravesh ki nyuntam aayu kya hai
+hl | 200 रुपये | pravesh form ka shulk kitna hai
+hl | 10 तारीख | masik fees kab tak jama karni hai
+hl | 50 रुपये | der se fees jama karne par kitna jurmana lagta hai
+hl | 14 दिन | kitabe kitne din me lautani hoti hai
+hl | पूरी कीमत | kitab khone par kya hoga
+hl | नीली शर्ट | somvar ko kaun si shirt pehni jati hai
+hl | नवंबर | gehu ki buvai ka sahi samay kya hai
+hl | 40 किलो | ek ekad khet ke liye kitna beej chahiye
+hl | 21 दिन | pehli sinchai kab karni chahiye
+hl | एक महीना पहले | gobar ki khad kab milaye
+hl | अप्रैल | fasal katai ke liye kab taiyar hoti hai
+hl | 18 days | employee ko ek year me kitni paid leave milti hai
+hl | 9:30 | office kab open hota hai
+hl | 4,500 | hotel bill ki limit per night kitni hai
+hl | 12 months | warranty kitne months ki hai
+hl | tank is empty | red light ka matlab kya hai
+en | - | When is salary paid?
+en | - | How many days of paternity leave are given?
+en | - | What is the notice period for resignation?
+en | - | Who is the head of the accounts team?
+en | - | What is the phone number of the HR manager?
+en | - | How much is paid for meals during travel?
+en | - | Is the office open on Saturday night?
+en | - | What is the dress code in the office?
+en | - | Can employees work from home?
+en | - | What brand of laptop is given to new employees?
+en | - | How much does a new membrane cost?
+en | - | What does a yellow light mean?
+en | - | How many litres does the tank hold?
+en | - | What is the price of the purifier?
+en | - | Where is the service centre?
+en | - | How much does the purifier weigh?
+en | - | Who won the football world cup in 2018?
+en | - | What is the capital of Japan?
+en | - | How do I cook rice?
+en | - | What is the boiling point of mercury?
+hi | - | विद्यालय के प्रधानाचार्य का नाम क्या है?
+hi | - | स्कूल बस का किराया कितना है?
+hi | - | वार्षिक परीक्षा कब होती है?
+hi | - | गर्मी की छुट्टियाँ कब शुरू होती हैं?
+hi | - | विद्यालय में कितने शिक्षक हैं?
+hi | - | कक्षा दस की मासिक फीस कितनी है?
+hi | - | पुस्तकालय में कुल कितनी किताबें हैं?
+hi | - | विद्यालय का फोन नंबर क्या है?
+hi | - | खेल का मैदान कितना बड़ा है?
+hi | - | रविवार को विद्यालय कब खुलता है?
+hi | - | गेहूँ का बाजार भाव क्या है?
+hi | - | धान की बुवाई कब करनी चाहिए?
+hi | - | एक एकड़ में कितना गेहूँ पैदा होता है?
+hi | - | यूरिया की एक बोरी की कीमत क्या है?
+hi | - | गेहूँ में कौन सा कीट लगता है?
+hi | - | ट्रैक्टर का किराया कितना है?
+hi | - | भारत के पहले प्रधानमंत्री कौन थे?
+hi | - | चंद्रमा पृथ्वी से कितनी दूर है?
+hi | - | क्रिकेट टीम में कितने खिलाड़ी होते हैं?
+hi | - | दिल्ली की जनसंख्या कितनी है?
+hl | - | school ke principal ka naam kya hai
+hl | - | bus ka kiraya kitna hai
+hl | - | pariksha kab hogi
+hl | - | garmi ki chuttiyan kab se hai
+hl | - | hostel ki fees kitni hai
+hl | - | pustakalay kitne baje khulta hai
+hl | - | joote kis rang ke pehne hai
+hl | - | gehu ka bhav kya hai
+hl | - | dhan ki katai kab hoti hai
+hl | - | beej kahan se kharide
+hl | - | salary kab aati hai
+hl | - | office ka address kya hai
+hl | - | boss ka number kya hai
+hl | - | laptop ka password kaise badle
+hl | - | purifier ki keemat kitni hai
+hl | - | tank me kitna pani aata hai
+hl | - | aaj mausam kaisa hai
+hl | - | taj mahal kisne banwaya
+hl | - | sabse tez janwar kaun sa hai
+hl | - | mujhe ek joke sunao
