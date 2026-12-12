@@ -1,0 +1,82 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api, messageOf, session, type Me } from './api';
+import { Account } from './Account';
+import { Chat } from './Chat';
+import { Knowledge } from './Knowledge';
+import { People } from './People';
+import { Unanswered } from './Unanswered';
+import { SignIn } from './SignIn';
+import { Message } from './ui';
+
+type Page = 'ask' | 'knowledge' | 'unanswered' | 'people' | 'account';
+
+export function App() {
+  const [me, setMe] = useState<Me | null>(null);
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [page, setPage] = useState<Page>('ask');
+
+  const refresh = useCallback(async () => {
+    try {
+      setProblem('');
+      const status = await api<{ needsSetup: boolean }>('GET', '/status');
+      setNeedsSetup(status.needsSetup);
+      setMe(status.needsSetup ? null : await api<Me>('GET', '/me').catch(error => {
+        if (error.status === 401) return null;
+        throw error;
+      }));
+    } catch (error) {
+      setProblem(messageOf(error));
+    } finally {
+      setReady(true);
+    }
+  }, []);
+
+  const signedOut = useCallback(() => {
+    setMe(null);
+    setPage('ask');  // the next person must not land on this person's page
+  }, []);
+
+  useEffect(() => {
+    session.onEnded = signedOut;
+    void refresh();
+  }, [refresh, signedOut]);
+
+  if (!ready) return null;
+  if (problem)
+    return (
+      <main className="centre">
+        <Message kind="problem">{problem}</Message>
+        <button onClick={refresh}>Try again</button>
+      </main>
+    );
+  if (!me) return <SignIn needsSetup={needsSetup} onDone={refresh} />;
+
+  const pages: [Page, string][] = [['ask', 'Ask']];
+  if (me.isAdmin) pages.push(['knowledge', 'Knowledge'], ['unanswered', 'Unanswered'], ['people', 'People']);
+  pages.push(['account', 'Account']);
+
+  return (
+    <>
+      <header className="top">
+        <strong className="brand">QKey AI</strong>
+        <nav aria-label="Pages">
+          {pages.map(([name, label]) => (
+            <button key={name} className="tab" aria-current={page === name ? 'page' : undefined}
+              onClick={() => { setPage(name); void refresh(); }}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      </header>
+      <main>
+        {page === 'ask' && <Chat me={me} onTeach={() => setPage('knowledge')} />}
+        {page === 'knowledge' && <Knowledge />}
+        {page === 'unanswered' && <Unanswered spaces={me.spaces} />}
+        {page === 'people' && <People me={me} />}
+        {page === 'account' && <Account me={me} onSignedOut={signedOut} />}
+      </main>
+    </>
+  );
+}

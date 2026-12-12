@@ -234,8 +234,22 @@ def _save(upload: UploadFile, path: Path, limit: int) -> None:
             output.write(chunk)
 
 
+def _stop_with(parent: int) -> None:
+    """End this program when the window that started it closes."""
+    import ctypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.restype = ctypes.c_void_p
+    handle = kernel.OpenProcess(0x00100000, False, parent)  # permission to wait only
+    if handle:
+        kernel.WaitForSingleObject(ctypes.c_void_p(handle), 0xFFFFFFFF)
+        os._exit(0)
+
+
 def main() -> None:
     import uvicorn
+    parent = os.environ.get("QKEYAI_PARENT", "")
+    if parent.isdigit() and sys.platform == "win32":
+        threading.Thread(target=_stop_with, args=(int(parent),), daemon=True).start()
     key = os.environ.pop("QKEYAI_ENGINE_KEY", "")
     if not key:
         sys.exit("Start QKey AI with scripts\\start.ps1.")

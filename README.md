@@ -15,6 +15,25 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 
 The first run installs Python and Tesseract and needs internet. Windows may ask for permission.
 
+## Use the website
+
+Run once. MySQL asks for its administrator password:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-database.ps1
+```
+
+Run each time you want to use QKey AI, and keep the window open:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1
+```
+
+The website opens at http://localhost:8600. The first visit creates the administrator.
+MySQL stores only login and access data. After changing the web pages, add `-Rebuild`.
+
+The commands below do the same work without the website.
+
 ## Teach files and search them
 
 ```powershell
@@ -38,7 +57,7 @@ Words with the same meaning can be linked:
 .\.venv\Scripts\python.exe -m AIEngine.knowledge synonym "vacation" "leave" "छुट्टी" --space company
 ```
 
-Search shows matching passages. Answers written by our own model come in stage 3.
+Search shows matching passages. `ask` in place of `search` gives an answer from our own model, once a model is active.
 
 ## Other commands
 
@@ -46,7 +65,9 @@ Search shows matching passages. Answers written by our own model come in stage 3
 .\.venv\Scripts\python.exe -m AIEngine.bundles --help        # export, import, roll back, delete
 .\.venv\Scripts\python.exe -m AIEngine.foundations.neuron    # lesson: one neuron learns AND
 .\.venv\Scripts\python.exe -m AIEngine.foundations.network   # lesson: a small network learns XOR
-.\.venv\Scripts\python.exe -m pytest                         # all tests
+.\.venv\Scripts\python.exe -m AIEngine.models --help         # model versions
+.\.venv\Scripts\python.exe -m pytest                         # AI engine tests
+powershell -ExecutionPolicy Bypass -File scripts\test-api.ps1  # login and permission tests
 ```
 
 Data is stored in `C:\QKeyAIData`. Set `QKEYAI_DATA_ROOT` to use another folder.

@@ -1,0 +1,63 @@
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+/** Called when the session has ended, so the app can show the sign-in page. */
+export const session = { onEnded: () => {} };
+
+export async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { 'X-QKey': '1' };
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
+  let reply: Response;
+  try {
+    reply = await fetch(`/api${path}`, {
+      method, headers, body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError('QKey AI is not running. Start it with scripts\\start.ps1.', 0);
+  }
+  const text = await reply.text();
+  let data: unknown;
+  try {
+    data = text ? JSON.parse(text) : undefined;
+  } catch {
+    data = undefined;
+  }
+  if (!reply.ok) {
+    if (reply.status === 401 && path !== '/login') session.onEnded();
+    const message = (data as { error?: string } | undefined)?.error;
+    throw new ApiError(message ?? 'Something went wrong. Please try again.', reply.status);
+  }
+  return data as T;
+}
+
+export const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+
+export interface Me {
+  id: number; email: string; displayName: string; isAdmin: boolean; spaces: string[];
+}
+export interface Source {
+  fileName: string; page?: number; sheet?: string; slide?: number; row?: number; heading?: string;
+}
+export interface Answer {
+  answered: boolean; text: string; sources: Source[]; conflict: boolean;
+}
+export interface HistoryItem extends Answer { timeUtc: string; question: string }
+export interface Bundle {
+  bundleId: string; spaceId: string; title: string; version: number;
+  previousVersion: number | null; active: boolean; documents: { fileName: string }[];
+}
+export interface DraftSummary {
+  draftId: string; spaceId: string; title: string; bundleId: string | null; files: string[];
+}
+export interface Draft extends Omit<DraftSummary, 'files'> {
+  documents: { fileName: string; warnings: string[]; passages: { place: string; text: string }[] }[];
+}
+export interface Person {
+  id: number; email: string; displayName: string; role: 'admin' | 'user'; isActive: boolean;
+  spaces: string[];
+}

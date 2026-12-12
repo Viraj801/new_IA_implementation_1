@@ -93,6 +93,15 @@ admin.MapKnowledge();
 app.Map("/api/{**rest}", () => Problem.Of("Not found.", 404));
 app.MapFallbackToFile("index.html");
 
+// Stop when the window that started QKey AI closes.
+if (int.TryParse(Environment.GetEnvironmentVariable("QKEYAI_PARENT"), out var parent))
+    _ = Task.Run(async () =>
+    {
+        try { await System.Diagnostics.Process.GetProcessById(parent).WaitForExitAsync(); }
+        catch (ArgumentException) { }  // it has already closed
+        await app.StopAsync();
+    });
+
 app.Run();
 
 public partial class Program;

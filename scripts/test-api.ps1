@@ -11,7 +11,7 @@ try {
         '--no-defaults', '--initialize-insecure', "`"--datadir=$folder\data`""
     if ($create.ExitCode -ne 0) { throw 'Could not create the temporary MySQL.' }
     $server = Start-Process "$MySqlBin\mysqld.exe" -PassThru -WindowStyle Hidden -ArgumentList `
-        '--no-defaults', "`"--datadir=$folder\data`"", "--port=$port", '--bind-address=127.0.0.1', '--mysqlx=OFF'
+        '--no-defaults', "`"--datadir=$folder\data`"", "--port=$port", '--bind-address=127.0.0.1', '--mysqlx=OFF', '--no-monitor'
     $mysql = @('--no-defaults', '-u', 'root', '-h', '127.0.0.1', '-P', $port)
     $ready = $false
     for ($try = 0; $try -lt 60 -and -not $ready; $try++) {
