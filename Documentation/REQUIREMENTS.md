@@ -1,6 +1,6 @@
 # QKey AI: Requirements
 
-**Version:** doc-v1.3 | **Date:** 2026-12-12
+**Version:** doc-v1.4 | **Date:** 2026-12-12
 
 QKey AI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -51,3 +51,11 @@ This changes the blueprint's "no database server" rule for login only.
 
 - No document text, question, answer or recording is written to MySQL.
 - On this PC only C: is an SSD. Backups go to D:, which is a separate hard disk.
+
+## Decisions: documentation (doc-v1.4)
+
+Your command -> new document version -> tag -> implement -> record the result.
+
+- A command that changes requirements creates the next `doc-vX.Y` tag. Questions do not.
+- A finished build stage gets a `stage-N` tag.
+- Runtime data, passwords and recordings are never committed to Git.

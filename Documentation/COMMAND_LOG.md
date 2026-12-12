@@ -9,3 +9,17 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | doc-v1.1 | 2026-12-12 | Bot answers what our model produces; anyone can teach the voice by recording; multiple technologies allowed | REQUIREMENTS |
 | doc-v1.2 | 2026-12-12 | Database server only for login and access; taught data on the local SSD | REQUIREMENTS |
 | doc-v1.3 | 2026-12-12 | Give the architecture and workflow | ARCHITECTURE, WORKFLOWS |
+| doc-v1.4 | 2026-12-12 | Manage documentation: take each command as a version, tag it, then implement | REQUIREMENTS, COMMAND_LOG |
+
+## Build status
+
+| Stage | Work | Status | Test result |
+|---|---|---|---|
+| 0 | Documents, log and tags | Done | Tags doc-v1.0 to doc-v1.4 created |
+| 1 | Neural network basics and `.qkb` bundles | In progress | |
+| 2 | File readers, OCR, search, tokenizer | Not started | |
+| 3 | Our model answers from files | Not started | |
+| 4 | MySQL login, C# API, web pages | Not started | |
+| 5 | Voice messages from recordings | Not started | |
+| 6 | Backup, encryption, hardening | Not started | |
+| 7 | Our own speech model (research) | Not started | |

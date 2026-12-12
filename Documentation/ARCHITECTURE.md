@@ -1,6 +1,6 @@
 # QKey AI: Architecture
 
-**Version:** doc-v1.3 | **Date:** 2026-12-12
+**Version:** doc-v1.4 | **Date:** 2026-12-12
 
 ```
         ADMIN                    USER                 VOICE TEACHER
