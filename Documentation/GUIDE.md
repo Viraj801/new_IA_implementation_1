@@ -14,7 +14,7 @@ The website opens at http://localhost:8600. Press Ctrl+C in the window to stop.
 
 1. Open **Knowledge**, choose the files, and give a title and a knowledge space, such as `personal`.
 2. Press **Read files**. Check the text and correct any mistakes. Photos and scans need the most care.
-3. Press **Approve**. The bot can now use the file.
+3. Press **Approve and use**. The bot can now use the file.
 
 To update a file, use **Replace**. To pause it, use **Turn off**.
 
