@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# .NET and web
+bin/
+obj/
+node_modules/
+dist/
+*.user
+# Secrets
+.env
+*.pfx
+*.key
+# Runtime data: belongs in C:\QKeyAIData, never in Git
+QKeyAIData/
+LocalStorage/
+*.qkb
+*.pt
