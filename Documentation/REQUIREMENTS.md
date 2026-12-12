@@ -1,6 +1,6 @@
 # QKey AI: Requirements
 
-**Version:** doc-v1.0 | **Date:** 2026-12-12
+**Version:** doc-v1.1 | **Date:** 2026-12-12
 
 QKey AI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -26,3 +26,14 @@ QKey AI answers questions only from files an administrator has approved. The ful
 - The model starts from random weights. No pretrained weights, pretrained tokenizer or outside AI service.
 - Adding or deleting a document does not retrain the base model.
 - Questions and answers work without internet.
+
+## Decisions: model, voice and languages (doc-v1.1)
+
+- **Every answer shown is the output of our own model.** The bot never presents a plain search result as the model's answer.
+- The model may only write words that continue text in the retrieved evidence, so it cannot invent facts.
+- **The voice is taught from people's recordings.** Anyone the admin invites can record. Each person has a separate voice profile, gives consent and can have it deleted. No Windows or other outside voice is used.
+- Recordings teach the voice, not facts. Each recording needs matching text.
+- Languages: English, Hindi and Hinglish.
+- Offline Tesseract OCR is allowed, only for reading images.
+- Several technologies may be used where each is the best fit.
+- Use cases: personal, organisation, company and expert. Each has its own knowledge space, and search never crosses spaces.
