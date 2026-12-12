@@ -177,7 +177,9 @@ class VoiceStore:
                 return _problem("The voice has not been taught every word of this answer.",
                                 missing)
             self._check_space(0)
-            sound = self._render(voice, speech.words, pieces)
+            sound = self._say_with_model(voice, speech.words)
+            if sound is None:
+                sound = self.render(voice, speech.words, pieces)
             key = f"msg_{uuid.uuid4().hex[:12]}"
             folder = self.messages / f"user_{voice}" / f"user_{listener}"
             folder.mkdir(parents=True, exist_ok=True)
@@ -221,7 +223,50 @@ class VoiceStore:
             place += piece.count
         return pieces, []
 
-    def _render(self, voice: int, words: list[Spoken], pieces: list[Piece]) -> np.ndarray:
+    # ---- Our own speech model, see learn.py ----
+
+    def recordings(self, user: int) -> dict[str, dict]:
+        with self._lock:
+            return dict(self._recordings(user))
+
+    def model_folder(self, user: int) -> Path:
+        self._require(user)
+        return self._folder(user) / "model"
+
+    def use_model(self, user: int, use: bool) -> None:
+        """The model may speak answers only after it won the listening test."""
+        with self._lock:
+            path = self.model_folder(user) / "in_use.json"
+            if use:
+                from .speech_model import SpeechModel  # PyTorch takes seconds to load
+                _, info = SpeechModel.load(path.parent)
+                if not info.get("test", {}).get("passed"):
+                    raise VoiceError("The speech model must first win the listening test.")
+                _write_json(path, {"sha256": info["sha256"]})
+            else:
+                path.unlink(missing_ok=True)
+
+    def _say_with_model(self, voice: int, words: list[Spoken]) -> np.ndarray | None:
+        """Speak with the model, or return None to join recordings instead.
+
+        Every word was already checked to be recorded, so the model never guesses how to say
+        a word that it has not heard from this person.
+        """
+        path = self._folder(voice) / "model" / "in_use.json"
+        if not path.exists():
+            return None
+        from .speech_model import SpeechModel
+        try:
+            model, info = SpeechModel.load(path.parent)
+            # A newly trained model needs a new test.
+            if info["sha256"] != json.loads(path.read_text("utf-8"))["sha256"] \
+                    or not model.knows(words):
+                return None
+            return model.speak(words)
+        except (VoiceError, OSError, ValueError, KeyError):
+            return None
+
+    def render(self, voice: int, words: list[Spoken], pieces: list[Piece]) -> np.ndarray:
         parts, place = [], 0
         for piece in pieces:
             path = self._folder(voice) / f"{piece.recording}.wav"
