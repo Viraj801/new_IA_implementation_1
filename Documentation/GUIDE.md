@@ -34,6 +34,23 @@ Open **Teach voice**, agree to the terms, and read the suggested sentences with 
 
 Open **People**, add the person, and choose the spaces they may ask. Give them the password privately. Users can ask questions and teach their own voice. Only administrators can teach files, add people and make backups.
 
+## Share with other PCs
+
+Invited people on the same Wi-Fi can use the same approved knowledge. Chats, voices, recordings and passwords are never shared.
+
+Once on each PC:
+1. Run `powershell -ExecutionPolicy Bypass -File scripts\allow-sharing.ps1` and allow the change. The Wi-Fi must be set to **Private network** in Windows. Do this only at home or in your own office.
+2. Open **Sharing** and press **Turn on sharing**.
+
+To invite a person:
+1. On your PC, enter their name and the space, and press **Make a code**. Tell the code only to them.
+2. On their PC, they open **Sharing** and type it under **Join a space**.
+3. Both screens show a number. If it is the same, they confirm and you accept. If it is different, refuse.
+
+New and changed files then arrive by themselves, normally within a minute. A **reader** can use the knowledge, and someone who may **publish** can also add and change files. **Remove** stops new files, but the person keeps what they already have.
+
+The list of words that mean the same is not shared.
+
 ## Back up
 
 1. Open **Backup** and choose a folder on **another disk**. An external disk that you unplug is safest.
@@ -61,7 +78,7 @@ On a new PC, run `setup.ps1` and `setup-database.ps1` first. The restore then as
 
 ## Keep it safe
 
-- VThink.SI works only on this PC. Other devices on the Wi-Fi cannot open it.
+- The website works only on this PC. Other devices on the Wi-Fi cannot open it. Only **Sharing**, if you turn it on, talks to the PCs of people you invited.
 - Other Windows accounts on this PC cannot open the data folder, except administrators.
 - Every change to approved knowledge is signed by this PC. **Knowledge > Signed history** shows who changed what. If a file was changed outside VThink.SI, the bot stops using it and the page tells you.
 - The signature protects against changed files. It cannot stop a harmful program that runs in your own Windows account.
@@ -77,4 +94,7 @@ On a new PC, run `setup.ps1` and `setup-database.ps1` first. The restore then as
 | I don't have this information in my approved knowledge base | Check the knowledge space, and that the file is approved and turned on |
 | This bundle was changed outside VThink.SI | Delete it and teach the file again, or restore a backup |
 | The signed history of your knowledge does not match | Restore a backup. If you have none, stop VThink.SI and run `.\.venv\Scripts\python.exe -m AIEngine.ledger accept`. It turns all knowledge off. Check each file, then turn it on again |
+| The other PC was not found | Both PCs need the same Wi-Fi, set to Private, with sharing on and `allow-sharing.ps1` run once. Phone hotspots often keep devices apart: type the address, or use a normal router |
+| This PC was restored from a backup and may be behind | Turn on sharing and wait until another member's PC is on |
+| One PC of this space has two different histories | Its newest changes are ignored. The member leaves the space and is invited again. If it is the owner's PC, ask for help before changing anything |
 | The backup folder is not there | Connect the backup disk |

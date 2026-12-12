@@ -277,6 +277,13 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
             Assert.Equal(HttpStatusCode.NotFound, await Status(
                 admin.PostAsync($"/api/admin/knowledge/{path}", null)));
         Assert.Equal(calls, api.EngineCalls.Count);
+        Assert.Equal(HttpStatusCode.OK, await Status(admin.GetAsync("/api/admin/network")));
+        Assert.Equal("/network", api.EngineCalls.Last().Path);
+        Assert.Equal(HttpStatusCode.OK, await Status(admin.PutAsJsonAsync(
+            "/api/admin/network/sharing", new { on = true })));
+        Assert.Equal("/network/sharing", api.EngineCalls.Last().Path);
+        Assert.Equal(HttpStatusCode.NotFound, await Status(admin.PostAsync(
+            "/api/admin/network/%2e%2e/ask", null)));
         var crash = await admin.GetAsync("/api/admin/knowledge/crash");
         Assert.Equal(HttpStatusCode.BadGateway, crash.StatusCode);
         Assert.DoesNotContain("secret", await crash.Content.ReadAsStringAsync());

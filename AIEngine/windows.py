@@ -1,7 +1,8 @@
-"""Let Windows protect small secrets, so only the signed-in Windows user can read them."""
+"""What only Windows can do: protect small secrets, and replace files that are being read."""
 import ctypes
 import os
 import sys
+import time
 from pathlib import Path
 
 
@@ -15,6 +16,26 @@ def key_folder() -> Path:
     if configured:
         return Path(configured)
     return Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local") / "QKeyAI"
+
+
+def replace(source: Path, target: Path) -> None:
+    """Replace a file. Windows refuses while somebody reads it, so wait a moment for them."""
+    for _ in range(100):
+        try:
+            return os.replace(source, target)
+        except PermissionError:
+            time.sleep(0.02)
+    os.replace(source, target)
+
+
+def read(path: Path) -> bytes:
+    """Read a file that another program may be replacing at this moment."""
+    for _ in range(100):
+        try:
+            return path.read_bytes()
+        except PermissionError:
+            time.sleep(0.02)
+    return path.read_bytes()
 
 
 def protect(data: bytes) -> bytes:

@@ -37,6 +37,7 @@ class Bundle(TypedDict):
     active: bool
     documents: list[DocumentSummary]
     problem: str | None
+    readOnly: bool  # shared by another PC, and only its publishers may change it
 
 
 class BundleVersion(TypedDict):
@@ -109,7 +110,8 @@ def routes(store: KnowledgeStore, drafts: DraftStore, engine: SearchEngine) -> A
 
     @router.get("/bundles")
     def bundles() -> list[Bundle]:
-        return store.list_bundles()
+        return [{**bundle, "readOnly": store.ledger.role(bundle["spaceId"], store.ledger.me)
+                 not in ("owner", "publisher")} for bundle in store.list_bundles()]
 
     @router.post("/bundles/import")
     def import_bundle(x_actor: Actor, file: UploadFile = File()) -> BundleVersion:

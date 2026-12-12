@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from .api import answer, backup, knowledge, voice
+from .api import answer, backup, knowledge, network, voice
 
 FOLDER = Path(__file__).parent.parent / "contracts"
 
@@ -16,7 +16,8 @@ FOLDER = Path(__file__).parent.parent / "contracts"
 def documents() -> dict[str, str]:
     """What the program offers now: {file name: text}."""
     routers = {"knowledge": knowledge.routes(None, None, None), "voice": voice.routes(None, None),
-               "answer": answer.routes(None, None, None), "backup": backup.routes(None)}
+               "answer": answer.routes(None, None, None), "backup": backup.routes(None),
+               "network": network.routes(None)}
     found = {}
     for name, router in routers.items():
         app = FastAPI(title=f"VThink.SI {name.title()}", version="1")

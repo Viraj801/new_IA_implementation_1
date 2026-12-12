@@ -86,20 +86,24 @@ export function Knowledge() {
             <div>
               <strong>{bundle.title}</strong>
               <small>{bundle.spaceId} · version {bundle.version}
-                {bundle.active ? '' : ' · off, not used for answers'}</small>
+                {bundle.active ? '' : ' · off, not used for answers'}
+                {bundle.readOnly ? ' · shared with you' : ''}</small>
               <small>{bundle.documents.map(document => document.fileName).join(', ')}</small>
               {bundle.problem && <Message kind="problem">{bundle.problem}</Message>}
             </div>
             <div className="actions">
-              <button disabled={busy} onClick={() => change(bundle, bundle.active ? 'deactivate' : 'activate',
-                bundle.active ? `${bundle.title} is off.` : `${bundle.title} is on.`)}>
-                {bundle.active ? 'Turn off' : 'Turn on'}</button>
-              <button disabled={busy} onClick={() => { setReplacing(bundle); scrollTo(0, 0); }}>Replace</button>
-              {bundle.previousVersion && <button disabled={busy}
-                onClick={() => change(bundle, 'rollback', 'Went back to the other version.')}>
-                Use version {bundle.previousVersion}</button>}
+              {!bundle.readOnly && <>
+                <button disabled={busy} onClick={() => change(bundle, bundle.active ? 'deactivate' : 'activate',
+                  bundle.active ? `${bundle.title} is off.` : `${bundle.title} is on.`)}>
+                  {bundle.active ? 'Turn off' : 'Turn on'}</button>
+                <button disabled={busy} onClick={() => { setReplacing(bundle); scrollTo(0, 0); }}>Replace</button>
+                {bundle.previousVersion && <button disabled={busy}
+                  onClick={() => change(bundle, 'rollback', 'Went back to the other version.')}>
+                  Use version {bundle.previousVersion}</button>}
+              </>}
               <a className="button" href={`/api/admin/knowledge/bundles/${bundle.bundleId}/export`}>Export</a>
-              <button className="danger" disabled={busy} onClick={() => remove(bundle)}>Delete</button>
+              {!bundle.readOnly && <button className="danger" disabled={busy}
+                onClick={() => remove(bundle)}>Delete</button>}
             </div>
           </li>
         ))}

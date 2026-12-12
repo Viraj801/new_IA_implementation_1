@@ -95,6 +95,20 @@ Knowledge does not answer: reply 503, never guess. Voice does not answer: return
 
 Every service that owns data offers `GET /v1/backup-copy`: a complete copy made at one moment. Backup does not need to know what is inside. Answer also hands over the saved models, because Training is not running at that time.
 
+## 7. Network (Python, port 8660; other PCs use 8602)
+
+**Job:** share spaces with invited PCs on the same Wi-Fi. See [NETWORK.md](NETWORK.md).
+**Owns:** its settings. **Calls:** Knowledge, which keeps the bundles and the signed history.
+
+| Request | Purpose |
+|---|---|
+| `GET /v1/status` *, `PUT /v1/sharing` * | State, turn on or off |
+| `POST /v1/invitations` *, `POST /v1/invitations/{id}/accept` * | Invite and accept a person |
+| `POST /v1/join` *, `POST /v1/join/agree` * | Join another PC's space |
+| `PUT /v1/spaces/{space}/members/{key}` * | Change or remove a member |
+
+Today it runs inside the AI engine, like the other Python areas.
+
 ## Training (Python, a job)
 
 **Job:** train, test and save a model version. Runs by command, and not at all in daily use.

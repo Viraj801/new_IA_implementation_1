@@ -42,12 +42,16 @@ Each PC writes only its own chain in each space. Entries carry a counter, so all
 ### 4. Sharing between PCs
 - Off until an administrator turns it on. Only private networks are allowed, never the internet.
 - Connections use TLS 1.3, and both sides must show a known key.
-- Each space has its own key. Copies travel and are stored for others in encrypted form.
+- Copies travel encrypted and are kept only by members of that space. So the separate key for each space, planned earlier, is not needed.
+- The server's certificate is made with the PC's own signing key. The caller signs each request for that one PC, so a signature cannot be used anywhere else.
+- Every half minute a PC asks the members it can reach what they have, and takes what it lacks. Nothing is sent unasked. Any member can pass on the changes of another, so the owner's PC may be off.
+- PCs announce themselves on the Wi-Fi. This shows others on that Wi-Fi that VThink.SI runs here, but nothing more. If a router does not pass on announcements, the owner's address can be typed.
+- After restoring a backup, a shared space can be read but not changed until the PC has met another member. Otherwise one PC would have two different histories.
 - A received bundle is used only after its signature, history, checksums and the publisher's permission are all correct.
 - A received model is only data and never a program. An administrator must still activate it.
 
 ### 5. Removing a member
-The space gets a new key, and the removed member receives nothing new. They may keep what they already had. No system can take back a copy from another person's PC.
+Every member refuses requests from the removed PC as soon as it has heard of the removal. Until then, a member that was offline could still pass on what it has. They may keep what they already had. No system can take back a copy from another person's PC.
 
 ## What it protects against
 
@@ -59,6 +63,16 @@ The space gets a new key, and the removed member receives nothing new. They may 
 | A false bundle from a member without permission | The publisher's permission is checked by every PC |
 
 It does **not** protect against a program running in your own Windows account, a member who copies text on purpose, or an administrator who approves a wrong file. A signature proves which PC approved a file, not that the file is true.
+
+## Ports
+
+| Port | Use | Open to |
+|---|---|---|
+| TCP 8602 | Encrypted sharing | Private networks, only while sharing is on |
+| UDP 8603 | Announcements | The same |
+| 8600, 8601 | Website and AI engine | This PC only |
+
+`scripts\allow-sharing.ps1` opens the two ports in the Windows firewall, for this program, on private networks and for the same network only.
 
 ## Build order
 

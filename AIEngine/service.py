@@ -15,7 +15,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .api import answer, backup, knowledge, voice
+from .api import answer, backup, knowledge, network, voice
 from .backup import BackupStore
 from .bundles import BundleError
 from .config import data_root
@@ -23,16 +23,18 @@ from .conversations import ConversationStore
 from .errors import BackupError, ModelError, ReadError, VoiceError
 from .ingestion import DraftStore
 from .ledger import open_store
+from .network import Sharing
 from .retrieval import SearchEngine
 from .voice import VoiceStore
 
 PORT = 8601
 
 
-def create_app(root: Path, key: str) -> FastAPI:
+def create_app(root: Path, key: str, sharing: Sharing | None = None) -> FastAPI:
     if len(key) < 32:
         raise ValueError("QKEYAI_ENGINE_KEY must have at least 32 characters.")
-    store = open_store(root)
+    store = sharing.store if sharing else open_store(root)
+    sharing = sharing or Sharing(store)
     engine, voices = SearchEngine(store), VoiceStore(store.root)
 
     def check_key(x_engine_key: Annotated[str, Header()] = "") -> None:
@@ -63,6 +65,8 @@ def create_app(root: Path, key: str) -> FastAPI:
     app.include_router(answer.routes(ConversationStore(store.root), answer.Bot(store.root, engine),
                                      speak=voices.speak))
     app.include_router(backup.routes(BackupStore(store)))
+    app.include_router(network.routes(sharing))
+    app.state.sharing = sharing
     return app
 
 
@@ -85,7 +89,9 @@ def main() -> None:
     key = os.environ.pop("QKEYAI_ENGINE_KEY", "")
     if not key:
         sys.exit("Start VThink.SI with scripts\\start.ps1.")
-    uvicorn.run(create_app(data_root(), key), host="127.0.0.1",
+    app = create_app(data_root(), key)
+    app.state.sharing.resume()
+    uvicorn.run(app, host="127.0.0.1",
                 port=int(os.environ.get("QKEYAI_ENGINE_PORT", PORT)), log_level="warning")
 
 

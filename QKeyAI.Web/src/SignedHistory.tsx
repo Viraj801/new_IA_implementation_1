@@ -49,8 +49,9 @@ export function SignedHistory({ changes }: { changes: unknown }) {
                     ? <span>Member <strong>{entry.name}</strong>: {ROLES[entry.role!]}</span>
                     : <span>{ACTIONS[entry.action] ?? (entry.active ? 'Turned on' : 'Turned off')}
                       {' '}<strong>{entry.title}</strong>, version {entry.version}</span>}
-                  <small>{new Date(entry.timeUtc).toLocaleString()} · {nameOf(entry.actor)} · {entry.space}
-                    {entry.key === history.key ? '' : ` · PC ${entry.key.slice(0, 16)}`}</small>
+                  <small>{new Date(entry.timeUtc).toLocaleString()} · {entry.space} ·{' '}
+                    {/* People's numbers mean something only on the PC that made them. */}
+                    {entry.key === history.key ? nameOf(entry.actor) : `PC ${entry.key.slice(0, 16)}`}</small>
                 </div>
               </li>
             ))}

@@ -861,6 +861,10 @@
               }
             ],
             "title": "Problem"
+          },
+          "readOnly": {
+            "type": "boolean",
+            "title": "Readonly"
           }
         },
         "type": "object",
@@ -872,7 +876,8 @@
           "previousVersion",
           "active",
           "documents",
-          "problem"
+          "problem",
+          "readOnly"
         ],
         "title": "Bundle"
       },

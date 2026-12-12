@@ -163,7 +163,7 @@ class Joining:
         offer = {name: message[name] for name in names}
         owner = _field(offer, "owner")
         _check(message, self._code, "offer", offer, owner, wrong)
-        self._require_free(offer["space"])
+        self._require_free(offer["space"], owner)
         self._talk = {**offer, "key": self.ledger.me, "nonce": self._nonce}
         return {"id": offer["id"], "key": self.ledger.me, "nonce": self._nonce,
                 **_proofs(self.ledger, self._code, "proof", self._talk)}
@@ -187,13 +187,12 @@ class Joining:
                 for lines in history.values()):
             raise BundleError("The history of the shared space is not correct.")
         with self.store.paused():
-            self._require_free(self._talk["space"])
+            self._require_free(self._talk["space"], self._talk["owner"])
             self.ledger.join(self._talk["space"], self._talk["owner"], history)
         return True
 
-    def _require_free(self, space: str) -> None:
-        """Two different spaces with one name must never be mixed."""
-        if self.store.list_bundles(space) or self.ledger.lines(space):
+    def _require_free(self, space: str, owner: str) -> None:
+        if not self.ledger.may_join(space, owner):
             raise BundleError(f"You already have a space named {space}. Spaces are never mixed, so "
                               "this one cannot be added.")
 

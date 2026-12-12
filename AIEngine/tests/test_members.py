@@ -140,7 +140,7 @@ def test_someone_in_the_middle_shows_different_numbers(pc, owner, tmp_path):
     false._open = {made["id"]: item}
     joining, thief = Joining(pc("member"), made["code"]), Joining(middle, made["code"])
     meet(false, joining)
-    thief._require_free = lambda space: None
+    thief._require_free = lambda space, owner: None
     meet(invitations, thief)
     [waiting] = invitations.waiting()
     assert waiting["number"] != joining.details["number"]

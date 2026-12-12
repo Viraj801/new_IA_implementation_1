@@ -11,7 +11,7 @@ AREAS = {
     "inference": "answer", "conversations": "answer", "models": "answer", "api/answer": "answer",
     "voice": "voice", "api/voice": "voice",
     "backup": "backup", "api/backup": "backup",
-    "network": "network",
+    "network": "network", "api/network": "network",
     "training": "training", "evaluation": "training", "foundations": "training",
     "config": "shared", "errors": "shared", "windows": "shared", "api": "shared",
     "retrieval/words": "shared", "ingestion/passages": "shared", "inference/prompt": "shared",

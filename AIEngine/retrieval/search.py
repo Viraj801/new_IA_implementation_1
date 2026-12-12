@@ -4,7 +4,6 @@ The saved index is only a cache. It records which bundle versions it was built f
 and is rebuilt whenever those change, so deleted knowledge cannot be found.
 """
 import json
-import os
 import threading
 import uuid
 from dataclasses import dataclass
@@ -12,6 +11,7 @@ from pathlib import Path
 
 from ..bundles import BundleError, KnowledgeStore, read_bundle, read_extracted
 from ..bundles.format import SPACE_ID, require_id
+from ..windows import replace
 from .bm25 import Bm25
 from .words import Word, words
 
@@ -171,4 +171,4 @@ def _sealed(saved: dict) -> str:
 def _write_json(path: Path, value) -> None:
     temporary = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
     temporary.write_text(json.dumps(value, ensure_ascii=False), "utf-8")
-    os.replace(temporary, path)
+    replace(temporary, path)

@@ -66,7 +66,20 @@ export interface HistoryItem extends Answer { timeUtc: string; question: string 
 export interface Bundle {
   bundleId: string; spaceId: string; title: string; version: number;
   previousVersion: number | null; active: boolean; documents: { fileName: string }[];
-  problem?: string | null;
+  problem?: string | null; readOnly?: boolean;
+}
+export interface SharedSpace {
+  space: string; role: 'owner' | 'publisher' | 'reader' | null;
+  lastTime: string | null; problem: string | null;
+  members: { key: string; name: string; role: string; me: boolean; online: boolean }[];
+}
+export interface SharingStatus {
+  on: boolean; problem: string | null; key: string; addresses: string[]; spaces: SharedSpace[];
+  waiting: { id: string; space: string; name: string; role: string; number: string }[];
+  joining: {
+    space: string; role: string; number: string; agreed: boolean; done: boolean;
+    problem: string | null;
+  } | null;
 }
 export interface SignedHistory {
   problem: string | null; key: string;

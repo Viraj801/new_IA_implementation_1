@@ -1,0 +1,115 @@
+"""What other PCs on the Wi-Fi may ask this one. Nothing else of VThink.SI is reachable.
+
+/v1/hello /v1/proof /v1/ask     invitations, protected by the invitation code
+/v1/heads /v1/lines /v1/bundle  only for members of the space, who sign each request
+"""
+import ipaddress
+import json
+
+from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import Request
+from starlette.responses import FileResponse, JSONResponse
+from starlette.routing import Route
+
+from ..bundles import BundleError, KnowledgeStore
+from .invitations import Invitations
+from .secure import caller
+
+LARGEST_REQUEST = 64 * 1024
+LINES_AT_ONCE = 500
+NOT_A_MEMBER = "This PC is not, or no longer, a member of this space."
+
+
+def create_app(store: KnowledgeStore, invitations: Invitations, on_member=None) -> Starlette:
+    """on_member(key, host, port) is called for each request that a member has signed. The port
+    says where that PC can be asked, so members also find each other on networks that do not
+    pass on announcements."""
+    ledger = store.ledger
+
+    def heads(space: str, _: dict):
+        return {"heads": ledger.heads(space)}
+
+    def lines(space: str, message: dict):
+        key, first = message.get("key"), message.get("first")
+        if not isinstance(key, str) or type(first) is not int or first < 1:
+            raise BundleError("The request is not valid.")
+        found = ledger.lines(space).get(key, [])
+        return {"lines": found[first - 1:first - 1 + LINES_AT_ONCE]}
+
+    def bundle(space: str, message: dict):
+        path = store.shared_file(space, str(message.get("sha256")))
+        if path is None:
+            raise BundleError("This PC does not have this file.")
+        return FileResponse(path, media_type="application/octet-stream")
+
+    def for_members(answer):
+        async def handle(request: Request):
+            message, body = await _read(request)
+            space = message.get("space")
+
+            def work():
+                key = caller(ledger, request.headers, request.url.path, body)
+                if key is None or not isinstance(space, str) or ledger.role(space, key) is None:
+                    return JSONResponse({"error": NOT_A_MEMBER}, 403)
+                if on_member:
+                    port = request.headers.get("X-VThink-Port", "")
+                    on_member(key, request.client.host,
+                              int(port) if port.isascii() and port.isdigit() and len(port) < 6 else None)
+                found = answer(space, message)
+                return found if isinstance(found, FileResponse) else JSONResponse(found)
+            return await run_in_threadpool(work)
+        return handle
+
+    def for_invited(answer):
+        async def handle(request: Request):
+            message, _ = await _read(request)
+            return JSONResponse(await run_in_threadpool(answer, message) or {"ok": True})
+        return handle
+
+    async def known_problem(_: Request, error: Exception):
+        return JSONResponse({"error": str(error)}, 400)
+
+    app = Starlette(exception_handlers={BundleError: known_problem}, routes=[
+        Route("/v1/hello", for_invited(invitations.hello), methods=["POST"]),
+        Route("/v1/proof", for_invited(invitations.proof), methods=["POST"]),
+        Route("/v1/ask", for_invited(invitations.ask), methods=["POST"]),
+        Route("/v1/heads", for_members(heads), methods=["POST"]),
+        Route("/v1/lines", for_members(lines), methods=["POST"]),
+        Route("/v1/bundle", for_members(bundle), methods=["POST"])])
+    app.add_middleware(_OnlyNear)
+    return app
+
+
+async def _read(request: Request) -> tuple[dict, bytes]:
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > LARGEST_REQUEST:
+            raise BundleError("The request is too large.")
+    try:
+        message = json.loads(body)
+        if isinstance(message, dict):
+            return message, body
+    except (ValueError, RecursionError):
+        pass
+    raise BundleError("The request is not valid.")
+
+
+class _OnlyNear:
+    """Requests from the internet are refused, even if a router passes them on."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and not is_near(scope["client"][0]):
+            return await JSONResponse({"error": "Not allowed."}, 403)(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
+def is_near(address: str) -> bool:
+    """An address inside a home or office network."""
+    try:
+        return ipaddress.ip_address(address).is_private
+    except ValueError:
+        return False

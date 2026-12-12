@@ -4,6 +4,7 @@ Bundle files never change after they are written. catalog.json says which versio
 of each bundle is in use, and replacing that one small file is the atomic switch.
 If the PC stops part-way, the old catalog still points to complete files.
 """
+import hashlib
 import json
 import os
 import re
@@ -15,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..config import DATA_FOLDERS, Limits
+from ..windows import read, replace
 from .format import (BUNDLE_ID, BundleError, BundleInfo, DocumentInput, SPACE_ID,
                      create_bundle, read_bundle, require_id)
 
@@ -166,6 +168,97 @@ class KnowledgeStore:
             self._save(catalog)
             self._finish_delete(catalog, bundle_id)
 
+    # ---- Shared spaces: make this PC match the signed history ----
+
+    def apply_shared(self, space_id: str) -> list[dict]:
+        """Carry out signed changes from other PCs. Returns the bundles that must be fetched."""
+        missing = []
+        with self._lock():
+            catalog = self._catalog()
+            for entry in self.ledger.current(space_id):
+                bundle_id, version = entry["bundleId"], entry["version"]
+                held = catalog.get(bundle_id)
+                if held and held["spaceId"] != space_id:
+                    continue  # the same bundle was imported into another space on this PC
+                if entry["deleted"]:
+                    if held:
+                        held.update(active=False, deleting=True)
+                        self._save(catalog)
+                        self._finish_delete(catalog, bundle_id)
+                        self._note_shared("delete", entry)
+                elif not self.ledger.file_is_signed(space_id, bundle_id, version,
+                                                    self._path(bundle_id, version)):
+                    missing.append(entry)
+                elif held is None or (held["version"], held["active"]) != (version, entry["active"]):
+                    info = read_bundle(self._path(bundle_id, version), self.limits)
+                    self._use_shared(catalog, entry, info)
+        return missing
+
+    def receive(self, entry: dict, staged: Path) -> None:
+        """Take in the file of a signed bundle. Nothing about the file is trusted before this."""
+        with open(staged, "rb") as source:
+            if hashlib.file_digest(source, "sha256").hexdigest() != entry["sha256"]:
+                raise BundleError("The other PC sent a file that does not match the history.")
+        info = read_bundle(staged, self.limits)
+        if (info.bundle_id, info.space_id, info.version) != (
+                entry["bundleId"], entry["space"], entry["version"]):
+            raise BundleError("The other PC sent a different bundle.")
+        with self._lock():
+            if entry not in self.ledger.current(entry["space"]):
+                return  # it was changed again while the file was on its way
+            catalog = self._catalog()
+            if catalog.get(info.bundle_id, {"spaceId": info.space_id})["spaceId"] != info.space_id:
+                return
+            _flush(staged)
+            replace(staged, self._path(info.bundle_id, info.version))
+            self._use_shared(catalog, entry, info)
+
+    def leave_shared(self, space_id: str) -> None:
+        """Remove this PC's copy of a space that belongs to another PC."""
+        with self._change("leave space", "local") as (catalog, audit):
+            audit["space"] = space_id
+            if self.ledger.owner(space_id) == self.ledger.me:
+                raise BundleError("This space belongs to this PC. Delete its files instead.")
+            for bundle_id in [name for name, entry in catalog.items()
+                              if entry["spaceId"] == space_id]:
+                catalog[bundle_id].update(active=False, deleting=True)
+                self._save(catalog)
+                self._finish_delete(catalog, bundle_id)
+            self.ledger.leave(space_id)
+
+    def shared_file(self, space_id: str, sha256: str) -> Path | None:
+        """The file another member asks for, if this PC has exactly this one."""
+        for (space, bundle_id, version), signed in self.ledger.signed_files().items():
+            path = self._path(bundle_id, version)
+            if (space, signed) == (space_id, sha256) \
+                    and self.ledger.file_is_signed(space, bundle_id, version, path):
+                return path
+        return None
+
+    def staged_file(self):
+        """A place to receive a file. It is removed afterwards."""
+        return self._staged_file()
+
+    def check_space(self, needed: int) -> None:
+        self._check_space(needed)
+
+    def _use_shared(self, catalog: dict, entry: dict, info: BundleInfo) -> None:
+        held = catalog.get(info.bundle_id)
+        previous = held and (held["previousVersion"] if held["version"] == info.version
+                             else held["version"])
+        catalog[info.bundle_id] = {
+            "spaceId": info.space_id, "title": info.metadata["title"], "version": info.version,
+            "previousVersion": previous, "active": entry["active"], "deleting": False,
+            "documents": _summary(info)}
+        self._save(catalog)
+        self._remove_files(info.bundle_id, keep={info.version, previous})
+        self._note_shared(entry["action"], entry)
+
+    def _note_shared(self, action: str, entry: dict) -> None:
+        self._audit({"action": f"shared {action}", "actor": f"PC {entry['key'][:16]}",
+                     "bundleId": entry["bundleId"], "bundleVersion": entry["version"],
+                     "result": "ok"})
+
     def recover(self) -> list[str]:
         """Clean up after an interrupted change. Runs each time the store opens."""
         messages = []
@@ -301,14 +394,14 @@ class KnowledgeStore:
             path.unlink(missing_ok=True)
 
     def _catalog(self) -> dict:
-        return json.loads(self.catalog_path.read_text("utf-8"))["bundles"]
+        return json.loads(read(self.catalog_path))["bundles"]
 
     def _save(self, catalog: dict) -> None:
         temporary = self.catalog_path.with_suffix(".tmp")
         temporary.write_text(json.dumps({"formatVersion": 1, "bundles": catalog},
                                         ensure_ascii=False, indent=2), "utf-8")
         _flush(temporary)
-        os.replace(temporary, self.catalog_path)
+        replace(temporary, self.catalog_path)
 
     def _load_or_rebuild(self, messages: list[str]) -> dict:
         try:

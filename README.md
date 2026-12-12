@@ -73,6 +73,10 @@ Words with the same meaning can be linked:
 
 Search shows matching passages. `ask` in place of `search` gives an answer from our own model, once a model is active.
 
+## Share with other PCs
+
+Invited people on the same Wi-Fi can use the same approved knowledge. See the [guide](Documentation/GUIDE.md).
+
 ## Back up and restore
 
 Set up backups on the **Backup** page. Restoring, and using the recovery key on a new PC, are explained in the [guide](Documentation/GUIDE.md).
