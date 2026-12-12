@@ -1,6 +1,6 @@
 # QKey AI: Requirements
 
-**Version:** doc-v1.1 | **Date:** 2026-12-12
+**Version:** doc-v1.2 | **Date:** 2026-12-12
 
 QKey AI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -37,3 +37,17 @@ QKey AI answers questions only from files an administrator has approved. The ful
 - Offline Tesseract OCR is allowed, only for reading images.
 - Several technologies may be used where each is the best fit.
 - Use cases: personal, organisation, company and expert. Each has its own knowledge space, and search never crosses spaces.
+
+## Decisions: storage (doc-v1.2)
+
+This changes the blueprint's "no database server" rule for login only.
+
+| MySQL `qkey_ai_auth` | Local SSD `C:\QKeyAIData` |
+|---|---|
+| Users and password hashes | Original files, extracted text, `.qkb` bundles |
+| Roles | Search index, tokenizer, model checkpoints |
+| Which user may use which knowledge space (IDs only) | Conversations, voice recordings, audio answers |
+| Login sessions and login history | Knowledge change log |
+
+- No document text, question, answer or recording is written to MySQL.
+- On this PC only C: is an SSD. Backups go to D:, which is a separate hard disk.
