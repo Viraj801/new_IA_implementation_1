@@ -2,7 +2,7 @@
 
 **Version:** doc-v1.8 | **Date:** 2026-12-13
 
-This is the target design. Paths marked * already exist in the present program under a similar name.
+This is the target design. Paths marked * already exist in the present program under a similar name. The exact requests of today are in `contracts/`, see [TEAM.md](TEAM.md).
 
 ## Rules for every service
 

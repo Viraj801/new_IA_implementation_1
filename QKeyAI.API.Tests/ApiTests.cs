@@ -24,6 +24,7 @@ public sealed class Api : WebApplicationFactory<Program>, IAsyncLifetime
     public static string Connection => Environment.GetEnvironmentVariable("QKEYAI_TEST_DB")
         ?? throw new InvalidOperationException("Run these tests with scripts\\test-api.ps1.");
     public List<(string Method, string Path, string Body, string Actor, string Key)> EngineCalls { get; } = [];
+    private readonly Contracts _contracts = new();
     private WebApplication? _engine;
 
     public async Task InitializeAsync()
@@ -35,6 +36,14 @@ public sealed class Api : WebApplicationFactory<Program>, IAsyncLifetime
         _engine.Run(async context =>
         {
             var body = await new StreamReader(context.Request.Body).ReadToEndAsync();
+            var isCrash = context.Request.Path == "/knowledge/crash";  // a fault, not a real request
+            if (!isCrash && _contracts.ProblemWith(context.Request.Method, context.Request.Path.Value!,
+                [.. context.Request.Query.Keys], context.Request.ContentType, body) is { } problem)
+            {
+                context.Response.StatusCode = 400;
+                await context.Response.WriteAsJsonAsync(new { error = problem });
+                return;
+            }
             lock (EngineCalls)
                 EngineCalls.Add((context.Request.Method, context.Request.Path + context.Request.QueryString,
                     body, context.Request.Headers["X-Actor"].ToString(),
@@ -42,7 +51,7 @@ public sealed class Api : WebApplicationFactory<Program>, IAsyncLifetime
             if (context.Request.Path == "/knowledge/bundles")
                 await context.Response.WriteAsJsonAsync(new[] { new { spaceId = "company" },
                     new { spaceId = "personal" }, new { spaceId = "company" } });
-            else if (context.Request.Path == "/knowledge/crash")
+            else if (isCrash)
             {
                 context.Response.StatusCode = 500;
                 await context.Response.WriteAsync("secret technical details");

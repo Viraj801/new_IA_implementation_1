@@ -221,7 +221,7 @@ def test_voice_through_the_service(tmp_path, monkeypatch):
     class Bot:
         def ask(self, space, question):
             return Answer(True, "Yes", conflict=question == "conflict")
-    monkeypatch.setattr("AIEngine.service.Bot.answerer", lambda self: Bot())
+    monkeypatch.setattr("AIEngine.api.answer.Bot.answerer", lambda self: Bot())
     client = TestClient(create_app(tmp_path, "k" * 32),
                         headers={"X-Engine-Key": "k" * 32, "X-Actor": "user:1"})
 

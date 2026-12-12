@@ -14,6 +14,7 @@ from openpyxl import load_workbook
 from PIL import Image
 from pptx import Presentation
 
+from ..errors import ReadError
 from . import ocr, pdf_text
 from .passages import Block, build_passages, clean
 
@@ -29,10 +30,6 @@ MIN_AGREEMENT = 0.6
 OLD_OFFICE = {".doc": ".docx", ".xls": ".xlsx", ".ppt": ".pptx"}
 OFFICE_PART = {".docx": "word/document.xml", ".xlsx": "xl/workbook.xml",
                ".pptx": "ppt/presentation.xml"}
-
-
-class ReadError(Exception):
-    """A file problem, worded so it can be shown to the admin."""
 
 
 def read_document(path: Path) -> dict:

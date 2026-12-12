@@ -86,6 +86,8 @@ Set up backups on the **Backup** page. Restoring, and using the recovery key on 
 .\.venv\Scripts\python.exe -m AIEngine.models --help         # model versions
 .\.venv\Scripts\python.exe -m pytest                         # AI engine tests
 powershell -ExecutionPolicy Bypass -File scripts\test-api.ps1  # login and permission tests
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1     # every check, before saving to main
+.\.venv\Scripts\python.exe -m AIEngine.voice.learn status    # own speech model, needs 20 minutes of speech
 ```
 
 Data is stored in `C:\QKeyAIData`. Set `QKEYAI_DATA_ROOT` to use another folder.

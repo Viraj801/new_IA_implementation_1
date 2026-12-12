@@ -2,7 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from AIEngine.ingestion import ReadError
-from AIEngine.service import create_app, safe_name
+from AIEngine.api.knowledge import safe_name
+from AIEngine.service import create_app
 
 KEY = "k" * 32
 
@@ -41,7 +42,7 @@ def test_teach_check_approve_and_manage(client):
     bundle = client.post(f"/knowledge/drafts/{draft}/approve").json()["bundleId"]
     assert client.get("/knowledge/bundles").json()[0]["active"]
     assert client.post(f"/knowledge/bundles/{bundle}/deactivate").status_code == 200
-    assert client.post(f"/knowledge/bundles/{bundle}/explode").status_code == 404
+    assert client.post(f"/knowledge/bundles/{bundle}/explode").status_code == 422
     exported = client.get(f"/knowledge/bundles/{bundle}/export").content
     assert client.delete(f"/knowledge/bundles/{bundle}").status_code == 200
     imported = client.post("/knowledge/bundles/import", files={"file": ("a.qkb", exported)})
@@ -71,7 +72,7 @@ def test_conversations_stay_with_their_user(client, monkeypatch):
         def ask(self, space, question):
             known = question == "known"
             return Answer(known, "Yes." if known else "No.", reason="" if known else "why")
-    monkeypatch.setattr("AIEngine.service.Bot.answerer", lambda self: Bot())
+    monkeypatch.setattr("AIEngine.api.answer.Bot.answerer", lambda self: Bot())
     for user, question in ((1, "known"), (1, "unknown"), (2, "other")):
         client.post("/ask", json={"space": "company", "question": question, "userId": user})
 

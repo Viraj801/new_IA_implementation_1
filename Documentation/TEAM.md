@@ -69,6 +69,20 @@ Every service folder has the same shape: `README.md`, `src/`, `tests/` and its o
 
 A change to the requirements still gets a new document version and tag before the code, as before.
 
+## Contracts and borders today
+
+| Where | What it holds |
+|---|---|
+| `AIEngine/api/` | The requests of each area, one file each. `service.py` only joins them |
+| `contracts/*.json` | The agreed requests and answers of Knowledge, Answer, Voice and Backup, in OpenAPI form. They describe today's addresses; `/v1` starts when a service is taken out |
+| `tests/test_contracts.py` | Fails when the program and a contract differ |
+| `QKeyAI.API.Tests/Contracts.cs` | The stand-in engine refuses a request that is in no contract |
+| `tests/test_borders.py` | Fails when an area uses the inside of another. The list `AGREED` holds the few uses that are allowed until that service is taken out |
+
+To change a contract on purpose, change the code, run `python -m AIEngine.contracts`, and let the calling area review the difference. The requests between the web pages and the C# API have no contract file yet.
+
+Run every check with `scripts\check.ps1`. After a push, GitHub runs the same checks from `.github/workflows/checks.yml`.
+
 ## Tests
 
 | Level | Checks | Runs |
@@ -89,13 +103,13 @@ A change to the requirements still gets a new document version and tag before th
 
 ## Moving from today's program to services
 
-One step at a time. Steps 0 to 2 are done now, and the others as people join. After each step the whole product works and can be released.
+One step at a time. Steps 0 to 2 belong to one person, and the others follow as people join. After each step the whole product works and can be released.
 
 | Step | Work | Owner | Finished when |
 |---|---|---|---|
 | 0 | Complete stages 3 to 6: train, take the exam, record the scores | C, F | There is a tested version to compare with |
-| 1 | `contracts/`, automatic checks, branch protection, stand-ins | A | A change that breaks a test cannot be merged |
-| 2 | Move shared code to `libs/` | B, C | All present tests pass unchanged |
+| 1 | `contracts/`, automatic checks, stand-ins. **Done**, except branch protection, which is switched on in GitHub | A | A change that breaks a test cannot be merged |
+| 2 | Move shared code to `libs/`. The borders are checked now; the files move after training and the exam | B, C | All present tests pass unchanged |
 | 3 | Take out **Voice**, which has the fewest links | D | With Voice stopped, script answers still work |
 | 4 | Take out **Answer** | C | Exam scores are exactly the same as in step 0 |
 | 5 | What remains becomes **Knowledge** | B | Search results are the same as before |
