@@ -17,7 +17,7 @@ export async function api<T = void>(method: string, path: string, body?: unknown
       method, headers, body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError('QKey AI is not running. Start it with scripts\\start.ps1.', 0);
+    throw new ApiError('VThink.SI is not running. Start it with scripts\\start.ps1.', 0);
   }
   const text = await reply.text();
   let data: unknown;

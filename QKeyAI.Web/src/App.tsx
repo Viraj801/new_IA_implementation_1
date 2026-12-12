@@ -61,7 +61,7 @@ export function App() {
   return (
     <>
       <header className="top">
-        <strong className="brand">QKey AI</strong>
+        <strong className="brand">VThink.SI</strong>
         <nav aria-label="Pages">
           {pages.map(([name, label]) => (
             <button key={name} className="tab" aria-current={page === name ? 'page' : undefined}

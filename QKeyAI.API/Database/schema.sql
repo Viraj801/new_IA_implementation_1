@@ -1,4 +1,4 @@
--- QKey AI: login and access data only.
+-- VThink.SI: login and access data only.
 -- Documents, questions, answers and recordings must never be stored here.
 
 CREATE TABLE IF NOT EXISTS users (

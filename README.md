@@ -1,4 +1,4 @@
-# QKey AI
+# VThink.SI
 
 A local AI bot that answers only from files an administrator has approved, using our own model trained from scratch.
 
@@ -23,7 +23,7 @@ Run once. MySQL asks for its administrator password:
 powershell -ExecutionPolicy Bypass -File scripts\setup-database.ps1
 ```
 
-Run each time you want to use QKey AI, and keep the window open:
+Run each time you want to use VThink.SI, and keep the window open:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\start.ps1

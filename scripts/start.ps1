@@ -1,4 +1,4 @@
-# Starts QKey AI and opens it in the browser. Press Ctrl+C to stop.
+# Starts VThink.SI and opens it in the browser. Press Ctrl+C to stop.
 param([switch]$NoBrowser, [switch]$Rebuild)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -6,7 +6,7 @@ $address = 'http://localhost:8600'
 
 foreach ($port in 8600, 8601) {
     if (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue) {
-        throw "QKey AI is already running, or another program uses port $port."
+        throw "VThink.SI is already running, or another program uses port $port."
     }
 }
 if ($Rebuild -or -not (Test-Path (Join-Path $root 'QKeyAI.API\wwwroot\index.html'))) {
@@ -32,7 +32,7 @@ $engine = $null
 try {
     $engine = Start-Process (Join-Path $root '.venv\Scripts\python.exe') -ArgumentList '-m', 'AIEngine.service' `
         -WorkingDirectory $root -NoNewWindow -PassThru
-    Write-Host "QKey AI is starting at $address  (press Ctrl+C to stop)"
+    Write-Host "VThink.SI is starting at $address  (press Ctrl+C to stop)"
     if (-not $NoBrowser) {
         Start-Job { param($url) for ($i = 0; $i -lt 60; $i++) {
             try { Invoke-WebRequest "$url/api/status" -UseBasicParsing | Out-Null; Start-Process $url; return }

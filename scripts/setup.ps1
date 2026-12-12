@@ -1,4 +1,4 @@
-# Prepares Python, Tesseract and its language files for QKey AI. Safe to run again.
+# Prepares Python, Tesseract and its language files for VThink.SI. Safe to run again.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $venvPython = Join-Path $root '.venv\Scripts\python.exe'

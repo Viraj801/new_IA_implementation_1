@@ -337,7 +337,7 @@ def main() -> None:
         threading.Thread(target=_stop_with, args=(int(parent),), daemon=True).start()
     key = os.environ.pop("QKEYAI_ENGINE_KEY", "")
     if not key:
-        sys.exit("Start QKey AI with scripts\\start.ps1.")
+        sys.exit("Start VThink.SI with scripts\\start.ps1.")
     uvicorn.run(create_app(data_root(), key), host="127.0.0.1",
                 port=int(os.environ.get("QKEYAI_ENGINE_PORT", PORT)), log_level="warning")
 

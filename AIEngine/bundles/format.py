@@ -202,7 +202,7 @@ def _check_archive(archive: zipfile.ZipFile, limits: Limits) -> BundleInfo:
 
 def _check_manifest(manifest: dict, checksums: dict, names: set) -> None:
     if manifest.get("format") != "qkb":
-        raise BundleError("This is not a QKey AI bundle.")
+        raise BundleError("This is not a VThink.SI bundle.")
     if type(manifest.get("formatVersion")) is not int \
             or manifest["formatVersion"] != FORMAT_VERSION:
         raise BundleError(f"Bundle format version {manifest.get('formatVersion')!r} "

@@ -1,1 +1,1 @@
-"""QKey AI local engine."""
+"""VThink.SI local engine."""

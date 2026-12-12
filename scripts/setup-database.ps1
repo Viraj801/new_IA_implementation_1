@@ -1,4 +1,4 @@
-# Creates the login database for QKey AI. Run once. Safe to run again: it keeps all users.
+# Creates the login database for VThink.SI. Run once. Safe to run again: it keeps all users.
 # MySQL itself asks for the administrator password. This script never sees or saves it.
 param(
     [int]$Port = 3306,

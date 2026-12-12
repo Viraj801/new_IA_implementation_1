@@ -57,7 +57,7 @@ app.Use(async (context, next) =>
     if (isApi && !HttpMethods.IsGet(context.Request.Method)
         && context.Request.Headers["X-QKey"] != "1")
     {
-        await Problem.Of("The request did not come from QKey AI.", 403).ExecuteAsync(context);
+        await Problem.Of("The request did not come from VThink.SI.", 403).ExecuteAsync(context);
         return;
     }
     try
@@ -94,7 +94,7 @@ admin.MapKnowledge();
 app.Map("/api/{**rest}", () => Problem.Of("Not found.", 404));
 app.MapFallbackToFile("index.html");
 
-// Stop when the window that started QKey AI closes.
+// Stop when the window that started VThink.SI closes.
 if (int.TryParse(Environment.GetEnvironmentVariable("QKEYAI_PARENT"), out var parent))
     _ = Task.Run(async () =>
     {

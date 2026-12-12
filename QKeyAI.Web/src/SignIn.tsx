@@ -20,7 +20,7 @@ export function SignIn({ needsSetup, onDone }: { needsSetup: boolean; onDone: ()
   return (
     <main className="centre">
       <form className="card narrow" onSubmit={submit}>
-        <h1>{needsSetup ? 'Create the administrator' : 'Sign in to QKey AI'}</h1>
+        <h1>{needsSetup ? 'Create the administrator' : 'Sign in to VThink.SI'}</h1>
         {needsSetup && <p>This account teaches the bot and adds other people.</p>}
         {needsSetup && (
           <Field label="Your name">

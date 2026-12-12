@@ -21,7 +21,7 @@ from . import audio
 from .align import combine
 from .speech_text import Speech, Spoken, spoken
 
-CONSENT = ("I agree that QKey AI stores my recordings on this PC and may use my voice to speak "
+CONSENT = ("I agree that VThink.SI stores my recordings on this PC and may use my voice to speak "
            "answers. I can delete my voice at any time.")
 MAX_RECORDINGS = 3000
 KEPT_MESSAGES = 200  # per person

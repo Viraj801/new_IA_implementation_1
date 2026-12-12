@@ -8,7 +8,7 @@ namespace QKeyAI.API.Endpoints;
 public sealed class EngineClient(HttpClient http)
 {
     public const string Unavailable =
-        "The AI engine is not running. Start QKey AI with scripts\\start.ps1.";
+        "The AI engine is not running. Start VThink.SI with scripts\\start.ps1.";
 
     public async Task<List<string>> SpacesAsync(CancellationToken stop)
     {
