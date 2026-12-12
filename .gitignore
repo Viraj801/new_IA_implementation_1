@@ -18,3 +18,5 @@ QKeyAIData/
 LocalStorage/
 *.qkb
 *.pt
+# Built web pages
+QKeyAI.API/wwwroot/

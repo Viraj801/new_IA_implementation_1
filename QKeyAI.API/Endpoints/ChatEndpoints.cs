@@ -1,0 +1,61 @@
+using QKeyAI.API.Database;
+using QKeyAI.API.Security;
+
+namespace QKeyAI.API.Endpoints;
+
+public static class ChatEndpoints
+{
+    private const string NoAccess = "You do not have access to this knowledge space.";
+
+    private sealed record AskRequest(string? Space, string? Question);
+
+    public static void MapChat(this IEndpointRouteBuilder app)
+    {
+        var signedIn = app.MapGroup("/api").RequireAuthorization();
+
+        signedIn.MapGet("/me", async (AuthDatabase database, EngineClient engine, HttpContext context) =>
+        {
+            var user = context.SignedInUser();
+            List<string> spaces;
+            try
+            {
+                spaces = user.IsAdmin ? await engine.SpacesAsync(context.RequestAborted)
+                    : await database.SpacesOfAsync(user.Id);
+            }
+            catch (HttpRequestException)
+            {
+                spaces = [];  // user management must work even when the engine is stopped
+            }
+            return new { user.Id, user.Email, user.DisplayName, user.IsAdmin, spaces };
+        });
+
+        signedIn.MapPost("/ask", async (AskRequest request, AuthDatabase database,
+            EngineClient engine, HttpContext context) =>
+        {
+            var question = request.Question?.Trim() ?? "";
+            if (question.Length is 0 or > 500)
+                return Problem.Of("Type a question of up to 500 characters.");
+            var user = context.SignedInUser();
+            if (!await MayUseAsync(database, user, request.Space))
+                return Problem.Of(NoAccess, 403);
+            await engine.ForwardAsync(context, HttpMethod.Post, "ask",
+                JsonContent.Create(new { space = request.Space, question, userId = user.Id }));
+            return Results.Empty;
+        }).RequireRateLimiting("ask");
+
+        signedIn.MapGet("/history", async (string? space, AuthDatabase database, EngineClient engine,
+            HttpContext context) =>
+        {
+            var user = context.SignedInUser();
+            if (!await MayUseAsync(database, user, space))
+                return Problem.Of(NoAccess, 403);
+            await engine.ForwardAsync(context, HttpMethod.Get,
+                $"history?space={Uri.EscapeDataString(space!)}&userId={user.Id}", null);
+            return Results.Empty;
+        });
+    }
+
+    private static async Task<bool> MayUseAsync(AuthDatabase database, User user, string? space) =>
+        !string.IsNullOrEmpty(space)
+        && (user.IsAdmin || (await database.SpacesOfAsync(user.Id)).Contains(space));
+}

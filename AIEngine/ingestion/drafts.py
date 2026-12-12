@@ -71,13 +71,42 @@ class DraftStore:
         return [self._review_path(folder, number)
                 for number in range(1, len(self.get(draft_id)["documents"]) + 1)]
 
+    def texts(self, draft_id: str) -> list[list[dict]]:
+        """The current text of every passage, for editing on a page."""
+        result = []
+        for path, document in zip(self.review_files(draft_id), self.get(draft_id)["documents"]):
+            kept = {p["passage"]: p["text"] for p in _from_review(
+                path.read_text("utf-8-sig"), document["passages"], document["fileName"])}
+            originals = document["passages"] or [{"text": ""}]
+            result.append([{"place": describe(passage), "text": kept.get(number, "")}
+                           for number, passage in enumerate(originals, 1)])
+        return result
+
+    def save_texts(self, draft_id: str, number: int, texts: list[str]) -> None:
+        """Replace the text of one file. An empty text removes that passage."""
+        documents = self.get(draft_id)["documents"]
+        if not 1 <= number <= len(documents):
+            raise ReadError("This file is not in the draft.")
+        passages = documents[number - 1]["passages"] or [{"text": ""}]
+        if len(texts) != len(passages):
+            raise ReadError("The number of passages changed. Open the draft again.")
+        if any(MARKER.fullmatch(line.strip()) for text in texts for line in text.splitlines()):
+            raise ReadError("The text contains a line reserved for the program: [[passage ...]]")
+        path = self._review_path(self._folder(draft_id), number)
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(_to_review([{**passage, "text": text} for passage, text
+                                         in zip(passages, texts)]), "utf-8")
+        temporary.replace(path)
+
     def approve(self, draft_id: str, actor: str = "local") -> BundleInfo:
         """Build a bundle from the checked text and allow it to be used."""
         folder, draft = self._folder(draft_id), self.get(draft_id)
         inputs = []
         for number, document in enumerate(draft["documents"], 1):
             text = self._review_path(folder, number).read_text("utf-8-sig")
-            passages = _from_review(text, document["passages"], document["fileName"])
+            passages = [{key: value for key, value in passage.items() if key != "passage"}
+                        for passage in _from_review(text, document["passages"],
+                                                    document["fileName"])]
             if not passages:
                 raise ReadError(f"{document['fileName']}: there is no text to learn from.")
             extracted = {key: value for key, value in document.items() if key != "fileName"}
@@ -131,7 +160,7 @@ def _from_review(text: str, passages: list[dict], file_name: str) -> list[dict]:
             if not 1 <= number <= len(originals) or number in seen:
                 raise ReadError(f"{file_name}: passage line {line.strip()} was changed.")
             seen.add(number)
-            current = {**originals[number - 1], "text": ""}
+            current = {**originals[number - 1], "text": "", "passage": number}
             result.append(current)
         elif current is not None:
             current["text"] += line + "\n"

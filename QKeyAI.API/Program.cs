@@ -1,0 +1,98 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.RateLimiting;
+using MySqlConnector;
+using QKeyAI.API.Database;
+using QKeyAI.API.Endpoints;
+using QKeyAI.API.Security;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddUserSecrets<Program>(optional: true).AddEnvironmentVariables()
+    .AddCommandLine(args);
+
+string Required(string name) => builder.Configuration[name]
+    ?? throw new InvalidOperationException($"Missing setting {name}. See README.md.");
+
+builder.Services.AddSingleton(new MySqlDataSource(Required("ConnectionStrings:Login")));
+builder.Services.AddSingleton<AuthDatabase>();
+builder.Services.AddSingleton<Sessions>();
+builder.Services.AddHttpClient<EngineClient>(client =>
+{
+    client.BaseAddress = new Uri(Required("Engine:Url"));
+    client.DefaultRequestHeaders.Add("X-Engine-Key", Required("Engine:Key"));
+    client.Timeout = TimeSpan.FromMinutes(60);  // reading a long scanned file is slow
+}).RemoveAllLoggers();
+
+builder.Services.AddAuthentication(Sessions.Scheme)
+    .AddScheme<AuthenticationSchemeOptions, SessionHandler>(Sessions.Scheme, null);
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("admin", policy => policy.RequireRole(Roles.Admin));
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, stop) => await context.HttpContext.Response.WriteAsJsonAsync(
+        new { error = "Too many attempts. Wait a minute and try again." }, stop);
+    void PerMinute(string name, int limit) => options.AddPolicy(name, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "",
+            _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = limit, Window = TimeSpan.FromMinutes(1) }));
+    PerMinute("login", builder.Configuration.GetValue("Limits:LoginsPerMinute", 20));
+    PerMinute("ask", 60);
+});
+
+var app = builder.Build();
+
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data:; "
+        + "frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+    headers.XContentTypeOptions = "nosniff";
+    headers["Referrer-Policy"] = "no-referrer";
+    var isApi = context.Request.Path.StartsWithSegments("/api");
+    if (isApi)
+        headers.CacheControl = "no-store";
+    // Another website cannot add this header, so it cannot act for a signed-in user.
+    if (isApi && !HttpMethods.IsGet(context.Request.Method)
+        && context.Request.Headers["X-QKey"] != "1")
+    {
+        await Problem.Of("The request did not come from QKey AI.", 403).ExecuteAsync(context);
+        return;
+    }
+    try
+    {
+        await next();
+    }
+    catch (Exception error) when (!context.Response.HasStarted
+        && error is HttpRequestException or MySqlException or BadHttpRequestException)
+    {
+        var (message, status) = error switch
+        {
+            BadHttpRequestException bad => ("The request is not valid.", bad.StatusCode),
+            MySqlException => ("The login database is not available.", 503),
+            _ => (EngineClient.Unavailable, 503),
+        };
+        app.Logger.LogWarning("{Type}: {Message}", error.GetType().Name, error.Message);
+        await Problem.Of(message, status).ExecuteAsync(context);
+    }
+});
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapAuth();
+app.MapChat();
+var admin = app.MapGroup("/api/admin").RequireAuthorization("admin");
+admin.MapUsers();
+admin.MapKnowledge();
+app.Map("/api/{**rest}", () => Problem.Of("Not found.", 404));
+app.MapFallbackToFile("index.html");
+
+app.Run();
+
+public partial class Program;

@@ -1,0 +1,93 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from AIEngine.ingestion import ReadError
+from AIEngine.service import create_app, safe_name
+
+KEY = "k" * 32
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr("AIEngine.config.Limits.min_free_bytes", 0)
+    return TestClient(create_app(tmp_path / "data", KEY),
+                      headers={"X-Engine-Key": KEY, "X-Actor": "user:1"})
+
+
+def upload(client, name="rules.md", text="# Leave\n\nTwelve dayz of leave.", space="company"):
+    return client.post("/knowledge/drafts", data={"space": space, "title": "Rules"},
+                       files=[("files", (name, text.encode(), "text/plain"))])
+
+
+def test_key_is_required(client):
+    for key in ("", "x" * 32):
+        assert client.get("/health", headers={"X-Engine-Key": key}).status_code == 401
+    assert client.get("/health").json() == {"ok": True, "modelReady": False}
+    with pytest.raises(ValueError):
+        create_app(None, "short")
+
+
+def test_teach_check_approve_and_manage(client):
+    draft = upload(client).json()["draftId"]
+    assert client.get("/knowledge/drafts").json()[0]["files"] == ["rules.md"]
+    [document] = client.get(f"/knowledge/drafts/{draft}").json()["documents"]
+    assert document["passages"] == [{"place": "Leave", "text": "Twelve dayz of leave."}]
+    path = f"/knowledge/drafts/{draft}/files/1"
+    assert client.put(path, json={"texts": ["a", "b"]}).status_code == 400
+    assert client.put(path, json={"texts": ["[[passage 1]]"]}).status_code == 400
+    assert client.put(path, json={"texts": ["Twelve days of leave."]}).status_code == 200
+    [document] = client.get(f"/knowledge/drafts/{draft}").json()["documents"]
+    assert document["passages"][0]["text"] == "Twelve days of leave."
+    bundle = client.post(f"/knowledge/drafts/{draft}/approve").json()["bundleId"]
+    assert client.get("/knowledge/bundles").json()[0]["active"]
+    assert client.post(f"/knowledge/bundles/{bundle}/deactivate").status_code == 200
+    assert client.post(f"/knowledge/bundles/{bundle}/explode").status_code == 404
+    exported = client.get(f"/knowledge/bundles/{bundle}/export").content
+    assert client.delete(f"/knowledge/bundles/{bundle}").status_code == 200
+    imported = client.post("/knowledge/bundles/import", files={"file": ("a.qkb", exported)})
+    assert imported.json()["bundleId"] == bundle
+
+
+def test_emptied_passage_can_be_restored(client):
+    draft = upload(client).json()["draftId"]
+    path = f"/knowledge/drafts/{draft}/files/1"
+    client.put(path, json={"texts": [""]})
+    assert "no text" in client.post(f"/knowledge/drafts/{draft}/approve").json()["error"]
+    assert client.put(path, json={"texts": ["Back again."]}).status_code == 200
+
+
+def test_problems_have_clear_messages(client):
+    assert "not supported" in upload(client, "a.exe").json()["error"]
+    assert "Invalid knowledge space" in upload(client, space="../x").json()["error"]
+    assert client.get("/knowledge/drafts/draft_000000000000").status_code == 400
+    answer = client.post("/ask", json={"space": "company", "question": "leave?", "userId": 1})
+    assert answer.status_code == 503 and answer.json()["code"] == "model_not_ready"
+
+
+def test_conversations_stay_with_their_user(client, monkeypatch):
+    from AIEngine.inference.answer import Answer
+
+    class Bot:
+        def ask(self, space, question):
+            known = question == "known"
+            return Answer(known, "Yes." if known else "No.", reason="" if known else "why")
+    monkeypatch.setattr("AIEngine.service.Bot.answerer", lambda self: Bot())
+    for user, question in ((1, "known"), (1, "unknown"), (2, "other")):
+        client.post("/ask", json={"space": "company", "question": question, "userId": user})
+
+    def history(**params):
+        return [r["question"] for r in client.get("/history", params=params).json()]
+    assert sorted(history(space="company", userId=1)) == ["known", "unknown"]
+    assert history(space="personal", userId=1) == []
+    refused = client.get("/knowledge/spaces/company/unanswered").json()
+    assert {r["question"] for r in refused} == {"unknown", "other"}
+    assert set(refused[0]) == {"timeUtc", "question", "reason"}
+
+
+def test_safe_names():
+    assert safe_name(r"..\..\evil.pdf") == "evil.pdf"
+    assert safe_name("छुट्टी: नियम?.docx") == "छुट्टी_ नियम_.docx"
+    assert safe_name("con.txt") == "_con.txt"
+    for name in ("", "..", ".pdf", "a.exe"):
+        with pytest.raises(ReadError):
+            safe_name(name)
