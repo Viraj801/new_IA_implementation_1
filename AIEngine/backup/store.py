@@ -19,6 +19,7 @@ from ..bundles import BundleError, KnowledgeStore, read_bundle
 from ..config import Limits
 from ..errors import BackupError
 from ..ledger import Ledger
+from ..ledger.history import BACKUP_NOTE
 from . import vault
 
 FOLDERS = ("Knowledge", "Ledger", "Conversations", "Audio", "Audit", "Models/qkey_base_model")
@@ -80,8 +81,8 @@ class BackupStore:
             raise BackupError("A backup is already running.")
         try:
             result = {"ok": True, **self._run(login)}
-        except (BackupError, OSError) as error:
-            text = str(error) if isinstance(error, BackupError) \
+        except (BackupError, BundleError, OSError) as error:
+            text = str(error) if not isinstance(error, OSError) \
                 else f"The backup could not be written: {error.strerror or error}"
             _write(self.last_path, {"ok": False, "timeUtc": _now(), "error": text})
             raise BackupError(text) from error
@@ -141,6 +142,8 @@ class BackupStore:
                 for name, path in _files(self.root, FOLDERS[:2]):
                     with open(path, "rb") as source:
                         add(name, _chunks(source))
+                if self.store.ledger:  # refuses when the history was changed by someone
+                    add(f"Ledger/{BACKUP_NOTE}", [self.store.ledger.for_backup()])
             for name, path in _files(self.root, FOLDERS[2:]):
                 try:
                     source = open(path, "rb")

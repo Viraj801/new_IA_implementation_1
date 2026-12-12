@@ -104,7 +104,7 @@ class KnowledgeStore:
                 as (catalog, audit):
             entry = self._entry(catalog, bundle_id)
             if active:
-                self._require_signed(bundle_id, entry["version"])
+                self._require_signed(bundle_id, entry, entry["version"])
                 read_bundle(self._path(bundle_id, entry["version"]), self.limits)
             entry["active"] = active
             self._sign(audit, bundle_id, entry)
@@ -117,7 +117,7 @@ class KnowledgeStore:
             previous = entry["previousVersion"]
             if previous is None:
                 raise BundleError("There is no previous version to go back to.")
-            self._require_signed(bundle_id, previous)
+            self._require_signed(bundle_id, entry, previous)
             info = read_bundle(self._path(bundle_id, previous), self.limits)
             self._check_duplicates(catalog, info)
             entry.update(version=previous, previousVersion=entry["version"],
@@ -211,13 +211,14 @@ class KnowledgeStore:
             path = None if deleted else self._path(bundle_id, entry["version"])
             self.ledger.record(audit["action"], audit["actor"], bundle_id, entry, path, deleted)
 
-    def _require_signed(self, bundle_id: str, version: int) -> None:
+    def _require_signed(self, bundle_id: str, entry: dict, version: int) -> None:
         if not self.ledger:
             return
         from ..ledger.history import BROKEN, CHANGED
         if self.ledger.problem():
             raise BundleError(BROKEN)
-        if not self.ledger.file_is_signed(bundle_id, version, self._path(bundle_id, version)):
+        if not self.ledger.file_is_signed(entry["spaceId"], bundle_id, version,
+                                          self._path(bundle_id, version)):
             raise BundleError(CHANGED)
 
     def _install(self, catalog: dict, audit: dict, staged: Path) -> BundleInfo:
@@ -233,6 +234,8 @@ class KnowledgeStore:
             if info.version <= newest:
                 raise BundleError(f"Version {newest} of this bundle is already stored.")
         self._check_duplicates(catalog, info)
+        if self.ledger:
+            self.ledger.require_publisher(info.space_id)
         _flush(staged)
         os.replace(staged, self._path(info.bundle_id, info.version))
         catalog[info.bundle_id] = {

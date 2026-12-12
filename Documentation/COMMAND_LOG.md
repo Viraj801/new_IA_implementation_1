@@ -29,4 +29,4 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | 7 | Our own speech model (research) | Code done; proof test running | 50 of 50 voice tests passed. Needs at least 20 minutes of one person's speech |
 | 8 | Move to services (doc-v1.6) | Designed, not started | |
 | 9.1 | Signed, linked history on one PC (doc-v1.8) | Done | 195 of 195 engine tests and 13 of 13 API tests passed. Replaced bundles, a changed catalog, and changed, cut, reordered or unknown history lines were all noticed. Shown correctly in a browser at desktop and phone width. The list of words that mean the same and unapproved drafts are not signed |
-| 9.2 | Owners, members and invitations | Started | |
+| 9.2 | Owners, members and invitations | Engine part done. The pages come with 9.3, because inviting needs the Wi-Fi connection | 211 of 211 engine tests passed. Refused: a stranger without the code, a used code, an expired code, a false owner, a PC in the middle, and changes by a reader. Each of 13 protections was broken on purpose, and the tests now notice every one. Tested with separate folders and keys on one PC, not yet between two real PCs |

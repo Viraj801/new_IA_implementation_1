@@ -7,6 +7,10 @@ const ACTIONS: Record<string, string> = {
   delete: 'Deleted', 'history started': 'Started the history with',
 };
 
+const ROLES: Record<string, string> = {
+  publisher: 'may read and publish', reader: 'may read', removed: 'removed',
+};
+
 /** Every change to approved knowledge, signed by the PC that made it. */
 export function SignedHistory({ changes }: { changes: unknown }) {
   const [history, setHistory] = useState<History | null>(null);
@@ -41,8 +45,10 @@ export function SignedHistory({ changes }: { changes: unknown }) {
             {history.entries.map(entry => (
               <li key={entry.key + entry.space + entry.number}>
                 <div>
-                  <span>{ACTIONS[entry.action] ?? (entry.active ? 'Turned on' : 'Turned off')}
-                    {' '}<strong>{entry.title}</strong>, version {entry.version}</span>
+                  {entry.action === 'member'
+                    ? <span>Member <strong>{entry.name}</strong>: {ROLES[entry.role!]}</span>
+                    : <span>{ACTIONS[entry.action] ?? (entry.active ? 'Turned on' : 'Turned off')}
+                      {' '}<strong>{entry.title}</strong>, version {entry.version}</span>}
                   <small>{new Date(entry.timeUtc).toLocaleString()} · {nameOf(entry.actor)} · {entry.space}
                     {entry.key === history.key ? '' : ` · PC ${entry.key.slice(0, 16)}`}</small>
                 </div>

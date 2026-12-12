@@ -72,7 +72,7 @@ export interface SignedHistory {
   problem: string | null; key: string;
   entries: {
     key: string; number: number; timeUtc: string; action: string; actor: string; space: string;
-    title: string; version: number; active: boolean;
+    title?: string; version?: number; active?: boolean; name?: string; role?: string;
   }[];
 }
 export interface DraftSummary {

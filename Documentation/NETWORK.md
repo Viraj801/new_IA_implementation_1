@@ -32,8 +32,12 @@ Each PC writes only its own chain in each space. Entries carry a counter, so all
 
 ### 3. Members
 - The person who creates a space owns it. The owner's signed entries say who is a member, and who may publish.
-- An invitation is a short code for one person. It works once and for 10 minutes. It holds the owner's key fingerprint, so a stranger on the Wi-Fi cannot pretend to be the owner.
-- Both people compare a short number on their screens before the new member is accepted.
+- An invitation is a code of 20 letters and numbers for one person. It works once and for 10 minutes. Both PCs must prove that they know the code, without sending it. So a stranger on the Wi-Fi can neither join nor pretend to be the owner.
+- Both people compare a 6-digit number on their screens before the new member is accepted. If someone stole the code and stands between the two PCs, the numbers are different.
+- A member is a **reader** or a **publisher**. Every PC checks this by itself from the owner's signed entries. Entries from anyone else are ignored.
+- When the owner stops a publisher, entries the owner already had stay valid. Later ones are ignored, even with an old date.
+- A space has one owner. If the owner's PC is lost, restoring its backup brings the knowledge back, but a new PC has a new key, so members must be invited again.
+- Two spaces with the same name are never mixed. A person who already has a space named `company` cannot join another one with that name.
 
 ### 4. Sharing between PCs
 - Off until an administrator turns it on. Only private networks are allowed, never the internet.
