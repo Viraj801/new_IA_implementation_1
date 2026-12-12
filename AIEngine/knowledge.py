@@ -11,6 +11,31 @@ from .ingestion.drafts import describe
 from .retrieval import SearchEngine
 
 
+def choose_draft(drafts: DraftStore, name: str | None) -> str:
+    """Use the named draft, or the only one waiting."""
+    waiting = [draft["draftId"] for draft in drafts.list_drafts()]
+    if name in waiting:
+        return name
+    if not waiting:
+        raise ReadError("No drafts are waiting. Read a file first.")
+    if name is None and len(waiting) == 1:
+        return waiting[0]
+    problem = f"There is no draft called {name!r}." if name else "More than one draft is waiting."
+    raise ReadError(f"{problem} Drafts waiting: {', '.join(waiting)}")
+
+
+def nothing_taught(store: KnowledgeStore, drafts: DraftStore, space: str) -> str | None:
+    """Explain an empty knowledge space instead of only saying nothing was found."""
+    if store.active_paths(space):
+        return None
+    message = f"Nothing is approved in the space '{space}' yet."
+    waiting = [draft["draftId"] for draft in drafts.list_drafts() if draft["spaceId"] == space]
+    if waiting:
+        message += (f"\nA draft is waiting. To approve it, run:\n"
+                    f".\\.venv\\Scripts\\python.exe -m AIEngine.knowledge approve {waiting[-1]}")
+    return message
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
@@ -23,7 +48,8 @@ def main() -> int:
     read.add_argument("--bundle", help="existing bundle ID, to replace it with a new version")
     commands.add_parser("drafts", help="show drafts waiting to be checked")
     for name, text in (("approve", "use the checked text"), ("discard", "delete a draft")):
-        commands.add_parser(name, help=text).add_argument("draft")
+        commands.add_parser(name, help=text).add_argument(
+            "draft", nargs="?", help="draft name; not needed when only one is waiting")
     search = commands.add_parser("search", help="find passages")
     search.add_argument("question")
     search.add_argument("--space", required=True)
@@ -40,6 +66,11 @@ def main() -> int:
     try:
         store = KnowledgeStore(data_root())
         drafts, engine = DraftStore(store), SearchEngine(store)
+        if args.command in ("search", "ask"):
+            problem = nothing_taught(store, drafts, args.space)
+            if problem:
+                print(problem)
+                return 0
         if args.command == "read":
             draft_id = drafts.create(args.space, args.title, args.files, args.bundle)
             print(f"Draft: {draft_id}")
@@ -49,16 +80,17 @@ def main() -> int:
                 for warning in document["warnings"]:
                     print(f"  Warning: {warning}")
                 print(f"  Check and correct: {path}")
-            print(f"\nThen run: python -m AIEngine.knowledge approve {draft_id}")
+            print("\nNothing can be searched until you approve it. Next, run:"
+                  f"\n.\\.venv\\Scripts\\python.exe -m AIEngine.knowledge approve {draft_id}")
         elif args.command == "drafts":
             for draft in drafts.list_drafts():
                 names = ", ".join(document["fileName"] for document in draft["documents"])
                 print(f"{draft['draftId']}  {draft['spaceId']}  {draft['title']}  ({names})")
         elif args.command == "approve":
-            info = drafts.approve(args.draft)
+            info = drafts.approve(choose_draft(drafts, args.draft))
             print(f"Approved: {info.bundle_id} version {info.version} is active")
         elif args.command == "discard":
-            drafts.discard(args.draft)
+            drafts.discard(choose_draft(drafts, args.draft))
             print("Done")
         elif args.command == "synonym":
             engine.set_synonyms(args.space, engine.synonyms(args.space) + [args.phrases])
