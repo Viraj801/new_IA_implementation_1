@@ -112,7 +112,11 @@ def main() -> int:
         else:
             results = engine.search(args.space, args.question)
             if not results:
-                print("No matching passages.")
+                print(f"No matching passages in the space '{args.space}'.")
+                others = sorted({bundle["spaceId"] for bundle in store.list_bundles()
+                                 if bundle["active"]} - {args.space})
+                if others:
+                    print(f"Each space is searched alone. Other spaces: {', '.join(others)}")
             for number, result in enumerate(results, 1):
                 place = describe(result.passage)
                 print(f"{number}. {result.passage['fileName']}{', ' + place if place else ''}"

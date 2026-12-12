@@ -45,6 +45,15 @@ def test_forgotten_approval_is_explained_and_easy(run, tmp_path):
     assert "No matching passages" in run("search", "volcano", "--space", "test")
 
 
+def test_search_in_the_wrong_space_names_the_others(run, tmp_path):
+    for space, text in (("personal", "My resume"), ("test", "Office rules")):
+        (tmp_path / f"{space}.md").write_text(text, "utf-8")
+        run("read", tmp_path / f"{space}.md", "--space", space, "--title", space)
+        run("approve")
+    message = run("search", "resume", "--space", "test")
+    assert "Other spaces: personal" in message and "My resume" not in message
+
+
 def test_two_drafts_need_a_name(run, tmp_path):
     for name in ("a", "b"):
         (tmp_path / f"{name}.md").write_text(name * 5, "utf-8")

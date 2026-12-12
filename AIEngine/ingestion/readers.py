@@ -14,10 +14,10 @@ from openpyxl import load_workbook
 from PIL import Image
 from pptx import Presentation
 
-from . import hindi_pdf, ocr
+from . import ocr, pdf_text
 from .passages import Block, build_passages, clean
 
-READER_VERSION = 1
+READER_VERSION = 2
 MB = 1024 * 1024
 MAX_FILE_BYTES = 100 * MB
 MAX_OFFICE_UNPACKED = 500 * MB
@@ -110,13 +110,13 @@ def _read_pdf(path: Path, warnings: list, details: dict) -> list[Block]:
             page = pdf[number - 1]
             text_page = page.get_textpage()
             text = text_page.get_text_bounded()
-            readable = _is_readable(text) and not hindi_pdf.uses_old_font(text_page)
-            letters = hindi_pdf.characters(text_page) \
-                if readable and hindi_pdf.DEVANAGARI.search(text) else None
+            readable = _is_readable(text) and not pdf_text.uses_old_font(text_page)
+            letters = pdf_text.characters(text_page) if readable else []
+            hindi = readable and pdf_text.DEVANAGARI.search(text)
             text_page.close()
-            if readable and (letters is None or not ocr.available()):
-                lines = ocr.join_lines(text.splitlines())
-                if letters is not None:
+            if readable and (not hindi or not ocr.available()):
+                lines = ocr.join_lines(pdf_text.plain_text(letters).splitlines())
+                if hindi:
                     warnings.append(f"Page {number}: Hindi words may be split, because "
                                     "picture reading is not set up.")
             elif not readable and _is_blank(page):
@@ -129,7 +129,7 @@ def _read_pdf(path: Path, warnings: list, details: dict) -> list[Block]:
                 # 300 dots per inch, reduced for very large pages.
                 scale = min(300 / 72, 5000 / max(page.get_size()))
                 image = page.render(scale=scale).to_pil()
-                lines = _ocr(image, warnings, f"Page {number}") if letters is None \
+                lines = _ocr(image, warnings, f"Page {number}") if not hindi \
                     else _hindi_page(image, letters, warnings, number)
             page.close()
             blocks += [Block(line, {"page": number}) for line in lines]
@@ -138,7 +138,7 @@ def _read_pdf(path: Path, warnings: list, details: dict) -> list[Block]:
 
 def _hindi_page(image: Image.Image, letters: list, warnings: list, number: int) -> list[str]:
     paragraphs, confidence = ocr.read_image(image)
-    text, agreement = hindi_pdf.combine(letters, "\n".join(paragraphs))
+    text, agreement = pdf_text.combine(letters, "\n".join(paragraphs))
     if agreement < MIN_AGREEMENT and confidence >= LOW_CONFIDENCE:
         warnings.append(f"Page {number}: the text stored in the PDF does not match the page, "
                         "so the page was read as a picture. Check it carefully.")

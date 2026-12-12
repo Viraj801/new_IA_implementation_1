@@ -9,7 +9,7 @@ from pptx import Presentation
 
 from AIEngine.bundles import BundleError, KnowledgeStore
 from AIEngine.config import Limits
-from AIEngine.ingestion import DraftStore, ReadError, hindi_pdf, ocr, read_document
+from AIEngine.ingestion import DraftStore, ReadError, ocr, pdf_text, read_document
 from AIEngine.ingestion.passages import MAX_WORDS, Block, build_passages, sentences
 from AIEngine.retrieval import SearchEngine
 
@@ -173,17 +173,36 @@ def test_hindi_pdf_takes_letters_from_pdf_and_spaces_from_ocr():
         else:
             letters.append((character, before))
             before = ""
-    text, agreement = hindi_pdf.combine(letters, "प्रसेक कर्मचारी को साल में 12 छुट्टियाँ ।")
+    text, agreement = pdf_text.combine(letters, "प्रसेक कर्मचारी को साल में 12 छुट्टियाँ ।")
     assert text == "प्रत्येक कर्मचारी को साल\nमें 12 छुट्टियाँ।"
     assert agreement > 0.9
-    assert hindi_pdf.combine(letters, "something else entirely")[1] < 0.5
+    assert pdf_text.combine(letters, "something else entirely")[1] < 0.5
+
+
+def test_spaced_out_headings_stay_whole(tmp_path):
+    # "2 Tc" puts a gap between letters, as designers often do in headings.
+    path = text_pdf(tmp_path / "a.pdf", ["SWITCH) Tj T* 1.2 Tc (TECHNICAL SKILLS EDUCATION) Tj "
+                                         "T* 0 Tc (Normal text stays as it was written here."])
+    text = read_document(path)["passages"][0]["text"]
+    assert "TECHNICAL SKILLS EDUCATION" in text
+    assert "Normal text stays as it was written here." in text
+
+
+def test_line_end_hyphens():
+    assert pdf_text.fix_hyphens("role\x02based access") == "role-based access"
+    assert pdf_text.fix_hyphens("employ\x02ees like other employees") \
+        == "employees like other employees"
+    assert ocr.join_lines(["We support role-", "based access for all users here"]) \
+        == ["We support role-", "based access for all users here"]
+    assert ocr.join_lines(["We now support very strict role-", "based access for all users"]) \
+        == ["We now support very strict role-based access for all users"]
 
 
 def test_old_hindi_fonts_are_recognised():
     for name in ("KrutiDev010", "ABCDEF+Kruti Dev 010", "DevLys010", "DVB-TTYogesh"):
-        assert hindi_pdf.OLD_FONTS.search(name)
+        assert pdf_text.OLD_FONTS.search(name)
     for name in ("Arial", "NirmalaUI", "Mangal", "Times New Roman"):
-        assert not hindi_pdf.OLD_FONTS.search(name)
+        assert not pdf_text.OLD_FONTS.search(name)
 
 
 # ---- Drafts ----

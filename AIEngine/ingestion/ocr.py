@@ -87,6 +87,7 @@ def join_lines(lines: list[str]) -> list[str]:
     """Undo line wrapping. A clearly short line is treated as a heading or an ending."""
     lines = [line.strip() for line in lines if line.strip()]
     longest = max(map(len, lines), default=0)
+    known = {word.lower() for line in lines for word in re.findall(r"\w+", line)}
     result: list[str] = []
     previous = ""
     for line in lines:
@@ -94,7 +95,10 @@ def join_lines(lines: list[str]) -> list[str]:
             and not previous.endswith((".", "!", "?", ":", "।", "॥")) \
             and not line.startswith(("•", "-", "*", "–"))
         if wrapped and result[-1].endswith("-") and line[:1].islower():
-            result[-1] = result[-1][:-1] + line
+            # Keep the hyphen of "role-based" unless the joined word is used elsewhere.
+            first, second = re.search(r"\w*(?=-$)", result[-1])[0], re.match(r"\w+", line)[0]
+            joined = (first + second).lower() in known
+            result[-1] = (result[-1][:-1] if joined else result[-1]) + line
         elif wrapped:
             result[-1] += " " + line
         else:
