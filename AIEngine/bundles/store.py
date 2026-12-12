@@ -1,0 +1,343 @@
+"""The knowledge store on the local SSD.
+
+Bundle files never change after they are written. catalog.json says which version
+of each bundle is in use, and replacing that one small file is the atomic switch.
+If the PC stops part-way, the old catalog still points to complete files.
+"""
+import json
+import os
+import re
+import shutil
+import threading
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from ..config import DATA_FOLDERS, Limits
+from .format import (BUNDLE_ID, BundleError, BundleInfo, DocumentInput, SPACE_ID,
+                     create_bundle, read_bundle, require_id)
+
+STORED_NAME = re.compile(r"(bundle_[a-z0-9_-]{1,56})\.v([0-9]{6})\.qkb")
+
+
+class KnowledgeStore:
+    def __init__(self, root: Path, limits: Limits = Limits()):
+        self.root, self.limits = Path(root), limits
+        for folder in DATA_FOLDERS:
+            (self.root / folder).mkdir(parents=True, exist_ok=True)
+        self.knowledge = self.root / "Knowledge"
+        self.staging = self.root / "Working" / "ingestion_staging"
+        self.orphaned = self.root / "Working" / "orphaned"
+        self.staging.mkdir(exist_ok=True)
+        self.catalog_path = self.knowledge / "catalog.json"
+        self._thread_lock = threading.Lock()
+        self.recover()
+
+    # ---- Reading ----
+
+    def list_bundles(self, space_id: str | None = None) -> list[dict]:
+        return [{"bundleId": bundle_id, **entry}
+                for bundle_id, entry in sorted(self._catalog().items())
+                if not entry["deleting"] and space_id in (None, entry["spaceId"])]
+
+    def active_paths(self, space_id: str) -> list[Path]:
+        """Bundles that search may use. A knowledge space is always required."""
+        require_id(SPACE_ID, space_id, "knowledge space")
+        return [self._path(entry["bundleId"], entry["version"])
+                for entry in self.list_bundles(space_id) if entry["active"]]
+
+    def inspect(self, bundle_id: str) -> BundleInfo:
+        entry = self._entry(self._catalog(), bundle_id)
+        return read_bundle(self._path(bundle_id, entry["version"]), self.limits)
+
+    # ---- Adding ----
+
+    def create(self, space_id: str, title: str, documents: list[DocumentInput],
+               bundle_id: str | None = None, actor: str = "local") -> BundleInfo:
+        """Build a bundle, or a new version when bundle_id already exists."""
+        with self._change("create", actor) as (catalog, audit):
+            version = 1
+            if bundle_id is None:
+                bundle_id = f"bundle_{uuid.uuid4().hex[:12]}"
+            elif bundle_id in catalog:
+                version = self._next_version(bundle_id)
+            audit["bundleId"] = bundle_id
+            try:
+                size = sum(os.path.getsize(document.path) for document in documents)
+            except OSError as error:
+                raise BundleError(f"Cannot read file: {error.filename}") from error
+            self._check_space(size)
+            with self._staged_file() as staged:
+                create_bundle(staged, bundle_id, space_id, title, documents, version)
+                return self._install(catalog, audit, staged)
+
+    def import_bundle(self, source: Path, actor: str = "local") -> BundleInfo:
+        """Copy a bundle in, then check the copy. It stays inactive if it is new."""
+        with self._change("import", actor) as (catalog, audit):
+            try:
+                size = os.path.getsize(source)
+                if size > self.limits.bundle_bytes:
+                    raise BundleError("The bundle is larger than the allowed size.")
+                self._check_space(size)
+                with self._staged_file() as staged:
+                    shutil.copyfile(source, staged)
+                    return self._install(catalog, audit, staged)
+            except OSError as error:
+                raise BundleError(f"Cannot import the bundle: {error}") from error
+
+    # ---- Managing ----
+
+    def set_active(self, bundle_id: str, active: bool, actor: str = "local") -> None:
+        with self._change("activate" if active else "deactivate", actor, bundle_id) \
+                as (catalog, _):
+            entry = self._entry(catalog, bundle_id)
+            if active:
+                read_bundle(self._path(bundle_id, entry["version"]), self.limits)
+            entry["active"] = active
+            self._save(catalog)
+
+    def rollback(self, bundle_id: str, actor: str = "local") -> int:
+        """Go back to the version used before the last update."""
+        with self._change("rollback", actor, bundle_id) as (catalog, audit):
+            entry = self._entry(catalog, bundle_id)
+            previous = entry["previousVersion"]
+            if previous is None:
+                raise BundleError("There is no previous version to go back to.")
+            info = read_bundle(self._path(bundle_id, previous), self.limits)
+            self._check_duplicates(catalog, info)
+            entry.update(version=previous, previousVersion=entry["version"],
+                         title=info.metadata["title"], documents=_summary(info))
+            audit["bundleVersion"] = previous
+            self._save(catalog)
+            return previous
+
+    def confirm(self, bundle_id: str, actor: str = "local") -> None:
+        """Accept the current version and remove the other kept one."""
+        with self._change("confirm", actor, bundle_id) as (catalog, _):
+            entry = self._entry(catalog, bundle_id)
+            read_bundle(self._path(bundle_id, entry["version"]), self.limits)
+            entry["previousVersion"] = None
+            self._save(catalog)
+            self._remove_files(bundle_id, keep={entry["version"]})
+
+    def export(self, bundle_id: str, destination: Path, actor: str = "local") -> Path:
+        """Save a checked copy. An existing file is never overwritten."""
+        with self._change("export", actor, bundle_id) as (catalog, _):
+            entry = self._entry(catalog, bundle_id)
+            destination = Path(destination)
+            if destination.is_dir():
+                destination /= f"{bundle_id}.qkb"
+            if destination.exists():
+                raise BundleError(f"A file already exists: {destination}")
+            temporary = destination.with_name(f".{uuid.uuid4().hex}.tmp")
+            try:
+                shutil.copyfile(self._path(bundle_id, entry["version"]), temporary)
+                read_bundle(temporary, self.limits)
+                _flush(temporary)
+                os.rename(temporary, destination)
+            except OSError as error:
+                raise BundleError(f"Cannot export the bundle: {error}") from error
+            finally:
+                temporary.unlink(missing_ok=True)
+            return destination
+
+    def delete(self, bundle_id: str, actor: str = "local") -> None:
+        """Stop using a bundle, then remove all its versions from this store."""
+        with self._change("delete", actor, bundle_id) as (catalog, _):
+            entry = self._entry(catalog, bundle_id)
+            entry.update(active=False, deleting=True)
+            self._save(catalog)
+            self._finish_delete(catalog, bundle_id)
+
+    def recover(self) -> list[str]:
+        """Clean up after an interrupted change. Runs each time the store opens."""
+        messages = []
+        with self._lock():
+            for leftover in self.staging.iterdir():
+                leftover.unlink()
+                messages.append(f"Removed unfinished file {leftover.name}")
+            catalog = self._load_or_rebuild(messages)
+            for bundle_id in [b for b, entry in catalog.items() if entry["deleting"]]:
+                self._finish_delete(catalog, bundle_id)
+                messages.append(f"Finished deleting {bundle_id}")
+            for path in self.knowledge.glob("*.qkb"):
+                match = STORED_NAME.fullmatch(path.name)
+                entry = catalog.get(match[1]) if match else None
+                if entry and int(match[2]) in (entry["version"], entry["previousVersion"]):
+                    continue
+                self.orphaned.mkdir(exist_ok=True)
+                os.replace(path, self.orphaned / path.name)
+                messages.append(f"Moved unused file {path.name} to Working/orphaned")
+            if messages:
+                self._audit({"action": "recover", "actor": "system", "result": "ok",
+                             "details": messages})
+        return messages
+
+    # ---- Internal ----
+
+    def _install(self, catalog: dict, audit: dict, staged: Path) -> BundleInfo:
+        info = read_bundle(staged, self.limits)
+        audit.update(bundleId=info.bundle_id, bundleVersion=info.version)
+        current = catalog.get(info.bundle_id)
+        if current:
+            if current["deleting"]:
+                raise BundleError("This bundle is still being deleted.")
+            if current["spaceId"] != info.space_id:
+                raise BundleError("This bundle belongs to a different knowledge space.")
+            newest = max(current["version"], current["previousVersion"] or 0)
+            if info.version <= newest:
+                raise BundleError(f"Version {newest} of this bundle is already stored.")
+        self._check_duplicates(catalog, info)
+        _flush(staged)
+        os.replace(staged, self._path(info.bundle_id, info.version))
+        catalog[info.bundle_id] = {
+            "spaceId": info.space_id, "title": info.metadata["title"],
+            "version": info.version,
+            "previousVersion": current["version"] if current else None,
+            # New knowledge waits for the admin; an update keeps the current setting.
+            "active": current["active"] if current else False,
+            "deleting": False, "documents": _summary(info),
+        }
+        self._save(catalog)
+        if current:
+            self._remove_files(info.bundle_id, keep={info.version, current["version"]})
+        return info
+
+    def _check_duplicates(self, catalog: dict, info: BundleInfo) -> None:
+        hashes = [document["sha256"] for document in info.documents]
+        if len(set(hashes)) != len(hashes):
+            raise BundleError("The same file was added twice.")
+        for bundle_id, entry in catalog.items():
+            if bundle_id == info.bundle_id or entry["spaceId"] != info.space_id:
+                continue
+            for document in entry["documents"]:
+                if document["sha256"] in hashes:
+                    raise BundleError(f"{document['fileName']} is already in {bundle_id}.")
+
+    def _next_version(self, bundle_id: str) -> int:
+        return 1 + max(int(match[2]) for path in self.knowledge.glob("*.qkb")
+                       if (match := STORED_NAME.fullmatch(path.name)) and match[1] == bundle_id)
+
+    def _path(self, bundle_id: str, version: int) -> Path:
+        return self.knowledge / f"{bundle_id}.v{version:06d}.qkb"
+
+    def _entry(self, catalog: dict, bundle_id: str) -> dict:
+        require_id(BUNDLE_ID, bundle_id, "bundle ID")
+        entry = catalog.get(bundle_id)
+        if entry is None or entry["deleting"]:
+            raise BundleError(f"Bundle not found: {bundle_id}")
+        return entry
+
+    def _remove_files(self, bundle_id: str, keep: set[int] = frozenset()) -> None:
+        for path in self.knowledge.glob("*.qkb"):
+            match = STORED_NAME.fullmatch(path.name)
+            if match and match[1] == bundle_id and int(match[2]) not in keep:
+                path.unlink()
+
+    def _finish_delete(self, catalog: dict, bundle_id: str) -> None:
+        self._remove_files(bundle_id)
+        del catalog[bundle_id]
+        self._save(catalog)
+
+    def _check_space(self, needed: int) -> None:
+        if shutil.disk_usage(self.root).free < needed + self.limits.min_free_bytes:
+            raise BundleError("There is not enough free space on the data drive.")
+
+    @contextmanager
+    def _staged_file(self):
+        path = self.staging / f"{uuid.uuid4().hex}.tmp"
+        try:
+            yield path
+        finally:
+            path.unlink(missing_ok=True)
+
+    def _catalog(self) -> dict:
+        return json.loads(self.catalog_path.read_text("utf-8"))["bundles"]
+
+    def _save(self, catalog: dict) -> None:
+        temporary = self.catalog_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps({"formatVersion": 1, "bundles": catalog},
+                                        ensure_ascii=False, indent=2), "utf-8")
+        _flush(temporary)
+        os.replace(temporary, self.catalog_path)
+
+    def _load_or_rebuild(self, messages: list[str]) -> dict:
+        try:
+            return self._catalog()
+        except FileNotFoundError:
+            pass
+        except (ValueError, KeyError, TypeError):
+            os.replace(self.catalog_path, self.catalog_path.with_suffix(".damaged"))
+            messages.append("The catalog was damaged and has been rebuilt")
+        # Rebuilt bundles start inactive, so nothing is used without admin approval.
+        catalog: dict = {}
+        for path in sorted(self.knowledge.glob("*.qkb")):
+            match = STORED_NAME.fullmatch(path.name)
+            try:
+                info = read_bundle(path, self.limits)
+            except BundleError as error:
+                messages.append(f"{path.name}: {error}")
+                continue
+            if not match or (info.bundle_id, info.version) != (match[1], int(match[2])):
+                continue
+            older = catalog.get(info.bundle_id)
+            catalog[info.bundle_id] = {
+                "spaceId": info.space_id, "title": info.metadata["title"],
+                "version": info.version,
+                "previousVersion": older["version"] if older else None,
+                "active": False, "deleting": False, "documents": _summary(info),
+            }
+            messages.append(f"Found {path.name}; it is inactive until activated")
+        self._save(catalog)
+        return catalog
+
+    @contextmanager
+    def _change(self, action: str, actor: str, bundle_id: str | None = None):
+        """Lock the store, run one change, and record whether it worked."""
+        audit = {"action": action, "actor": actor, "bundleId": bundle_id}
+        with self._lock():
+            try:
+                yield self._catalog(), audit
+            except Exception as error:
+                self._audit({**audit, "result": "failed", "error": str(error)})
+                raise
+            self._audit({**audit, "result": "ok"})
+
+    def _audit(self, record: dict) -> None:
+        record = {"timeUtc": datetime.now(timezone.utc).isoformat(timespec="seconds"), **record}
+        with open(self.root / "Audit" / "knowledge.jsonl", "a", encoding="utf-8") as log:
+            log.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+    @contextmanager
+    def _lock(self):
+        """Allow one change at a time, across threads and programs."""
+        with self._thread_lock, open(self.root / "Working" / "store.lock", "a+b") as handle:
+            handle.seek(0)
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(handle, fcntl.LOCK_EX)
+            except OSError as error:
+                raise BundleError("Another program is changing the knowledge store.") from error
+            try:
+                yield
+            finally:
+                if os.name == "nt":
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def _summary(info: BundleInfo) -> list[dict]:
+    return [{key: document[key] for key in ("documentId", "fileName", "sha256",
+                                            "processingStatus")}
+            for document in info.documents]
+
+
+def _flush(path: Path) -> None:
+    """Make sure the bytes are on the disk before the file is used."""
+    with open(path, "r+b") as handle:
+        os.fsync(handle.fileno())

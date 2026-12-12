@@ -16,7 +16,7 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | Stage | Work | Status | Test result |
 |---|---|---|---|
 | 0 | Documents, log and tags | Done | Tags doc-v1.0 to doc-v1.4 created |
-| 1 | Neural network basics and `.qkb` bundles | In progress | |
+| 1 | Neural network basics and `.qkb` bundles | Done (tag `stage-1`) | 34 of 34 automated tests passed. Neuron learned AND. Damaging every byte of a sample bundle never let changed content through |
 | 2 | File readers, OCR, search, tokenizer | Not started | |
 | 3 | Our model answers from files | Not started | |
 | 4 | MySQL login, C# API, web pages | Not started | |
