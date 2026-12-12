@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MySqlConnector;
+using QKeyAI.API.Database;
 
 namespace QKeyAI.API.Tests;
 
@@ -306,6 +307,43 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
             user.PostAsync($"/api/admin/knowledge/voices/{id}/use", null)));
         Assert.Equal(HttpStatusCode.Unauthorized, await Status(api.Visitor().GetAsync("/api/voice")));
         Assert.Equal(calls, api.EngineCalls.Count);
+    }
+
+    [Fact]
+    public async Task Accounts_come_back_with_the_same_numbers()
+    {
+        var admin = await api.Reset();
+        var id = await Create(admin, NewUser("u@example.com", "company", "personal"));
+        Assert.Equal(HttpStatusCode.OK, await Status(admin.PostAsync("/api/admin/backup/run", null)));
+        var call = api.EngineCalls.Last();
+        Assert.Equal("/backup/run", call.Path);
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var (file, old) = (Path.Combine(folder.FullName, "a"), Path.Combine(folder.FullName, "b"));
+            await File.WriteAllTextAsync(file, JsonDocument.Parse(call.Body).RootElement.GetProperty("login").GetRawText());
+            await api.Reset();  // the database is lost and someone else signs up
+            await using var source = new MySqlDataSource(Api.Connection);
+            Assert.Equal(0, await LoginCopy.RestoreAsync(source, file, old));
+            var user = await api.SignIn("u@example.com");
+            var me = await user.GetFromJsonAsync<JsonElement>("/api/me");
+            Assert.Equal(id, me.GetProperty("id").GetUInt32());
+            Assert.Equal(2, me.GetProperty("spaces").GetArrayLength());
+
+            foreach (var bad in new[] { "{}", "nonsense", "{\"users\":[],\"spaces\":[]}" })
+            {
+                await File.WriteAllTextAsync(file, bad);
+                Assert.Equal(1, await LoginCopy.RestoreAsync(source, file, old));
+                Assert.Equal(HttpStatusCode.OK, await Status(user.GetAsync("/api/me")));
+            }
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+        foreach (var (method, path) in new[] { ("GET", ""), ("PUT", "/settings"), ("POST", "/key"), ("POST", "/run") })
+            Assert.Equal(HttpStatusCode.Forbidden, await Status((await api.SignIn("u@example.com")).SendAsync(
+                new(new(method), $"/api/admin/backup{path}"))));
     }
 
     [Fact]

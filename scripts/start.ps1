@@ -3,6 +3,7 @@ param([switch]$NoBrowser, [switch]$Rebuild)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $address = 'http://localhost:8600'
+& (Join-Path $PSScriptRoot 'protect-data.ps1')
 
 foreach ($port in 8600, 8601) {
     if (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue) {

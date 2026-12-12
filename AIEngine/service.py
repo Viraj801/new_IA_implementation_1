@@ -18,10 +18,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
+from .backup import BackupStore
 from .bundles import BundleError, KnowledgeStore
 from .config import data_root
 from .conversations import ConversationStore
-from .errors import ModelError, VoiceError
+from .errors import BackupError, ModelError, VoiceError
 from .ingestion import DraftStore, ReadError
 from .ingestion.readers import MAX_FILE_BYTES, READERS
 from .retrieval import SearchEngine
@@ -53,6 +54,16 @@ class SynonymsRequest(BaseModel):
     groups: list[list[str]]
 
 
+class BackupSettings(BaseModel):
+    folder: str = Field(min_length=1, max_length=250)
+    keep: int = 14
+    automatic: bool = True
+
+
+class BackupRequest(BaseModel):
+    login: dict
+
+
 class Bot:
     """Loads the active model when first needed, and again when it changes."""
     def __init__(self, root: Path, engine: SearchEngine):
@@ -77,7 +88,7 @@ def create_app(root: Path, key: str) -> FastAPI:
     store = KnowledgeStore(root)
     drafts, engine = DraftStore(store), SearchEngine(store)
     conversations, bot = ConversationStore(store.root), Bot(store.root, engine)
-    voices = VoiceStore(store.root)
+    voices, backups = VoiceStore(store.root), BackupStore(store)
 
     def check_key(x_engine_key: Annotated[str, Header()] = "") -> None:
         if not hmac.compare_digest(x_engine_key.encode(), key.encode()):
@@ -90,6 +101,7 @@ def create_app(root: Path, key: str) -> FastAPI:
     @app.exception_handler(BundleError)
     @app.exception_handler(ReadError)
     @app.exception_handler(VoiceError)
+    @app.exception_handler(BackupError)
     async def known_problem(_: Request, error: Exception):
         return JSONResponse({"error": str(error)}, 400)
 
@@ -292,6 +304,25 @@ def create_app(root: Path, key: str) -> FastAPI:
     def set_synonyms(space: str, request: SynonymsRequest):
         engine.set_synonyms(space, request.groups)
         return {"ok": True}
+
+    # ---- Backups: QKeyAI.API allows only administrators, and adds the login accounts ----
+
+    @app.get("/backup")
+    def backup_status():
+        return backups.status()
+
+    @app.put("/backup/settings")
+    def backup_settings(request: BackupSettings):
+        backups.set_settings(request.folder, request.keep, request.automatic)
+        return {"ok": True}
+
+    @app.post("/backup/key")
+    def backup_key():
+        return {"recoveryKey": backups.create_key()}
+
+    @app.post("/backup/run")
+    def backup_run(request: BackupRequest):
+        return backups.run(request.login)
 
     return app
 

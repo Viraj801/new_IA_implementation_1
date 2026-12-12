@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, messageOf, session, type Me } from './api';
 import { Account } from './Account';
+import { Backup } from './Backup';
 import { Chat } from './Chat';
 import { Knowledge } from './Knowledge';
 import { People } from './People';
@@ -9,7 +10,7 @@ import { SignIn } from './SignIn';
 import { Message } from './ui';
 import { Voice } from './Voice';
 
-type Page = 'ask' | 'knowledge' | 'unanswered' | 'people' | 'voice' | 'account';
+type Page = 'ask' | 'knowledge' | 'unanswered' | 'people' | 'voice' | 'backup' | 'account';
 
 export function App() {
   const [me, setMe] = useState<Me | null>(null);
@@ -56,7 +57,9 @@ export function App() {
 
   const pages: [Page, string][] = [['ask', 'Ask']];
   if (me.isAdmin) pages.push(['knowledge', 'Knowledge'], ['unanswered', 'Unanswered'], ['people', 'People']);
-  pages.push(['voice', 'Teach voice'], ['account', 'Account']);
+  pages.push(['voice', 'Teach voice']);
+  if (me.isAdmin) pages.push(['backup', 'Backup']);
+  pages.push(['account', 'Account']);
 
   return (
     <>
@@ -77,6 +80,7 @@ export function App() {
         {page === 'unanswered' && <Unanswered spaces={me.spaces} />}
         {page === 'people' && <People me={me} />}
         {page === 'voice' && <Voice me={me} />}
+        {page === 'backup' && <Backup />}
         {page === 'account' && <Account me={me} onSignedOut={signedOut} />}
       </main>
     </>

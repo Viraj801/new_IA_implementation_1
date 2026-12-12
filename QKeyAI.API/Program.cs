@@ -13,6 +13,19 @@ builder.Configuration.AddUserSecrets<Program>(optional: true).AddEnvironmentVari
 string Required(string name) => builder.Configuration[name]
     ?? throw new InvalidOperationException($"Missing setting {name}. See README.md.");
 
+// Used by scripts\restore.ps1: replace the accounts with those from a backup, then stop.
+if (builder.Configuration["restore-login"] is { } loginFile)
+{
+    await using var source = new MySqlDataSource(Required("ConnectionStrings:Login"));
+    return await LoginCopy.RestoreAsync(source, loginFile, Required("keep-old-login"));
+}
+
+// Passwords and answers would be readable on the network without HTTPS.
+foreach (var url in (builder.Configuration["Urls"] ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+    if (BindingAddress.Parse(url) is { Scheme: not "https" } address
+        && address.Host is not ("localhost" or "127.0.0.1" or "[::1]"))
+        throw new InvalidOperationException($"{url} would be open to the network without HTTPS.");
+
 builder.Services.AddSingleton(new MySqlDataSource(Required("ConnectionStrings:Login")));
 builder.Services.AddSingleton<AuthDatabase>();
 builder.Services.AddSingleton<Sessions>();
@@ -22,6 +35,7 @@ builder.Services.AddHttpClient<EngineClient>(client =>
     client.DefaultRequestHeaders.Add("X-Engine-Key", Required("Engine:Key"));
     client.Timeout = TimeSpan.FromMinutes(60);  // reading a long scanned file is slow
 }).RemoveAllLoggers();
+builder.Services.AddHostedService<DailyBackup>();
 
 builder.Services.AddAuthentication(Sessions.Scheme)
     .AddScheme<AuthenticationSchemeOptions, SessionHandler>(Sessions.Scheme, null);
@@ -91,6 +105,7 @@ app.MapVoice();
 var admin = app.MapGroup("/api/admin").RequireAuthorization("admin");
 admin.MapUsers();
 admin.MapKnowledge();
+admin.MapBackup();
 app.Map("/api/{**rest}", () => Problem.Of("Not found.", 404));
 app.MapFallbackToFile("index.html");
 
@@ -104,5 +119,6 @@ if (int.TryParse(Environment.GetEnvironmentVariable("QKEYAI_PARENT"), out var pa
     });
 
 app.Run();
+return 0;
 
 public partial class Program;

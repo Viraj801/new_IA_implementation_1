@@ -51,6 +51,10 @@ class KnowledgeStore:
         entry = self._entry(self._catalog(), bundle_id)
         return read_bundle(self._path(bundle_id, entry["version"]), self.limits)
 
+    def paused(self):
+        """Hold back changes while a backup copies the catalog and its bundles."""
+        return self._lock()
+
     # ---- Adding ----
 
     def create(self, space_id: str, title: str, documents: list[DocumentInput],

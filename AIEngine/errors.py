@@ -7,3 +7,7 @@ class ModelError(Exception):
 
 class VoiceError(Exception):
     """A recording or voice problem, worded so it can be shown to the person."""
+
+
+class BackupError(Exception):
+    """A backup or restore problem, worded so it can be shown to the admin."""

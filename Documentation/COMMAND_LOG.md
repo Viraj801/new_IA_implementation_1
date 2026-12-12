@@ -22,5 +22,5 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | 3 | Our model answers from files | Code done; model is training | Exam not taken yet |
 | 4 | MySQL login, C# API, web pages | Built; needs the stage 3 model before it is complete | 11 of 11 API tests and a full browser run passed, using a temporary database and a stand-in model |
 | 5 | Voice messages from recordings | Built; needs a person's recordings and the stage 3 model before it is complete | 45 of 45 voice tests and 12 of 12 API tests passed, and a full browser run with a pretend microphone and stand-in answers. Word finding in flowing speech: 82% of 218 words cut within 0.06 s, measured on computer-made English speech, so a person checks each word. Not yet tested with people or Hindi speech |
-| 6 | Backup, encryption, hardening | Not started | |
+| 6 | Backup, encryption, hardening, guide | Built; the full acceptance check follows when the stage 3 model is ready | 12 of 12 backup tests and 13 of 13 API tests passed. On a temporary copy, a deleted file, a chat and the accounts all came back after a restore. The recovery key alone also opened the backup. No known vulnerable web or API packages. The live data folder is protected by Windows permissions but not encrypted. Use from other devices is not included |
 | 7 | Our own speech model (research) | Not started | |

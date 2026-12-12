@@ -88,6 +88,7 @@ summary { cursor: pointer; color: var(--soft); font-size: .925rem; }
 .prompts button[aria-pressed=true] { border-color: var(--brand); background: var(--tint); }
 .words { margin: .4rem 0; }
 button.recording { background: var(--bad); border-color: var(--bad); color: var(--page); }
+.key { font: 1.15rem/1.8 Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
 progress { display: block; width: 100%; height: .6rem; accent-color: var(--brand); }
 .ask select { width: auto; background: var(--card); }
 .ask { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem 0; background: var(--page); }

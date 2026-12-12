@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
+using QKeyAI.API.Database;
 
 namespace QKeyAI.API.Endpoints;
 
@@ -18,6 +19,20 @@ public sealed class EngineClient(HttpClient http)
         return bundles.RootElement.EnumerateArray()
             .Select(bundle => bundle.GetProperty("spaceId").GetString()!)
             .Distinct().Order().ToList();
+    }
+
+    public async Task<bool> BackupIsDueAsync(CancellationToken stop)
+    {
+        using var response = await http.GetAsync("backup", stop);
+        response.EnsureSuccessStatusCode();
+        using var status = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(stop));
+        return status.RootElement.GetProperty("due").GetBoolean();
+    }
+
+    public async Task RunBackupAsync(LoginCopy login, CancellationToken stop)
+    {
+        using var response = await http.PostAsJsonAsync("backup/run", new { login }, stop);
+        response.EnsureSuccessStatusCode();
     }
 
     /// <summary>Passes an upload on without keeping it in memory.</summary>

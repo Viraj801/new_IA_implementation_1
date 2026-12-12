@@ -1,0 +1,76 @@
+# VThink.SI: Simple guide
+
+VThink.SI answers only from files you approve. If the answer is not there, it says so.
+
+## Start and stop
+
+Run this in the project folder and keep the window open:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1
+```
+The website opens at http://localhost:8600. Press Ctrl+C in the window to stop.
+
+## Teach a file
+
+1. Open **Knowledge**, choose the files, and give a title and a knowledge space, such as `personal`.
+2. Press **Read files**. Check the text and correct any mistakes. Photos and scans need the most care.
+3. Press **Approve**. The bot can now use the file.
+
+To update a file, use **Replace**. To pause it, use **Turn off**.
+
+## Ask a question
+
+1. Open **Ask** and choose the same knowledge space.
+2. Choose **Script** or **Voice message**, type the question in English, Hindi or Hinglish, and press **Ask**.
+
+Always check the source shown under the answer. The bot copies a sentence from your file, but it can choose the wrong sentence.
+If it misses something it should know, use words from the file, or link words with the same meaning under **Knowledge**.
+
+## Teach a voice
+
+Open **Teach voice**, agree to the terms, and read the suggested sentences with a short pause between words. An administrator then chooses **Use for answers**. If a word was never recorded, the bot shows the script and names the word.
+
+## Add people
+
+Open **People**, add the person, and choose the spaces they may ask. Give them the password privately. Users can ask questions and teach their own voice. Only administrators can teach files, add people and make backups.
+
+## Back up
+
+1. Open **Backup** and choose a folder on **another disk**. An external disk that you unplug is safest.
+2. Press **Set up backups** and **write the recovery key on paper**. Keep it away from this PC and from the backup disk.
+3. Press **Back up now**. After that, a backup is made every day while VThink.SI is running.
+
+Without this PC's Windows account or the recovery key, nobody can open a backup. To see the key again on this PC:
+```powershell
+.\.venv\Scripts\python.exe -m AIEngine.backup key
+```
+
+## Restore
+
+Check a backup at any time. This changes nothing:
+```powershell
+.\.venv\Scripts\python.exe -m AIEngine.backup check "D:\VThinkBackups\vthink-20261213-120000.backup"
+```
+To bring it back, stop VThink.SI first, then run:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 "D:\VThinkBackups\vthink-20261213-120000.backup"
+```
+It replaces the files, chats, voices and accounts with those in the backup. Your present data is kept in a folder named `C:\QKeyAIData.before-restore-...`. Delete that folder yourself when you no longer need it.
+
+On a new PC, run `setup.ps1` and `setup-database.ps1` first. The restore then asks for the recovery key.
+
+## Keep it safe
+
+- VThink.SI works only on this PC. Other devices on the Wi-Fi cannot open it.
+- Other Windows accounts on this PC cannot open the data folder, except administrators.
+- Backups are encrypted. The data folder on this PC is **not**. If the PC could be stolen, turn on **Device encryption** or BitLocker in Windows Settings, under **Privacy & security**, if your PC offers it.
+
+## When something goes wrong
+
+| Message | What to do |
+|---|---|
+| No model is active yet | Training has not finished. Wait for it, or try an early model with the `preview` command |
+| The AI engine is not running | Close the window and run `start.ps1` again |
+| The login database is not available | Start the Windows service `MySQL93` |
+| I don't have this information in my approved knowledge base | Check the knowledge space, and that the file is approved and turned on |
+| The backup folder is not there | Connect the backup disk |

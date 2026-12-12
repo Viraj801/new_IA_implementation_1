@@ -2,6 +2,7 @@
 
 A local AI bot that answers only from files an administrator has approved, using our own model trained from scratch.
 
+- [Simple guide](Documentation/GUIDE.md)
 - [Requirements](Documentation/REQUIREMENTS.md)
 - [Architecture](Documentation/ARCHITECTURE.md)
 - [Workflows](Documentation/WORKFLOWS.md)
@@ -68,6 +69,10 @@ Words with the same meaning can be linked:
 ```
 
 Search shows matching passages. `ask` in place of `search` gives an answer from our own model, once a model is active.
+
+## Back up and restore
+
+Set up backups on the **Backup** page. Restoring, and using the recovery key on a new PC, are explained in the [guide](Documentation/GUIDE.md).
 
 ## Other commands
 

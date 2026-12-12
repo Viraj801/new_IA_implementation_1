@@ -77,3 +77,9 @@ export interface Person {
   id: number; email: string; displayName: string; role: 'admin' | 'user'; isActive: boolean;
   spaces: string[];
 }
+export interface BackupStatus {
+  settings: { folder: string | null; keep: number; automatic: boolean };
+  keyReady: boolean; running: boolean; sameDisk: boolean; suggestion: string | null;
+  last: { ok: boolean; timeUtc: string; error?: string } | null;
+  backups: { name: string; bytes: number; timeUtc: string }[];
+}
