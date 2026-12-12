@@ -1,6 +1,6 @@
 # VThink.SI: Working as a team
 
-**Version:** doc-v1.7 | **Date:** 2026-12-13
+**Version:** doc-v1.8 | **Date:** 2026-12-13
 
 ## Who owns what
 

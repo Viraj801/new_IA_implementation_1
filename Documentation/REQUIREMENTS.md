@@ -1,6 +1,6 @@
 # VThink.SI: Requirements
 
-**Version:** doc-v1.7 | **Date:** 2026-12-13
+**Version:** doc-v1.8 | **Date:** 2026-12-13
 
 VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -65,6 +65,14 @@ This changes the blueprint's "no database server" rule for login only.
 - All earlier decisions stay: our own model, local data on the SSD, and MySQL for login only.
 - The move happens step by step, and the product works after every step. See [TEAM.md](TEAM.md).
 - One person builds it now, and six or more may join later (doc-v1.7). Borders, contracts and checks are made first. Services are taken out as people join.
+
+## Decisions: private shared network (doc-v1.8)
+
+- Approved knowledge and finished models may be shared between PCs. Chats, voices, accounts and keys never are.
+- Only invited people, on the same Wi-Fi. Sharing is off until an administrator turns it on.
+- Every change to knowledge is signed and linked to the change before it. Changed or unsigned knowledge is not used.
+- No public blockchain, coin or mining, because private data must stay private and a person must be able to delete their voice.
+- This changes the earlier rule "this PC only" for the sharing service alone. The website stays on this PC. See [NETWORK.md](NETWORK.md).
 
 ## Decisions: documentation (doc-v1.4)
 

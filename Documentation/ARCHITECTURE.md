@@ -1,10 +1,11 @@
 # VThink.SI: Architecture
 
-**Version:** doc-v1.7 | **Date:** 2026-12-13
+**Version:** doc-v1.8 | **Date:** 2026-12-13
 
 VThink.SI is being divided into small services, so that several people can work at the same time. Each service has one job, one owner, its own data and its own tests.
 
 - What each service does and how to call it: [SERVICES.md](SERVICES.md)
+- Sharing between invited PCs: [NETWORK.md](NETWORK.md)
 - Who does what, and how the team works: [TEAM.md](TEAM.md)
 
 ## Target: services

@@ -13,6 +13,7 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | doc-v1.5 | 2026-12-13 | Change the product name from QKey AI to VThink.SI | REQUIREMENTS, ARCHITECTURE, WORKFLOWS |
 | doc-v1.6 | 2026-12-13 | Architecture for a team, designed as small services | ARCHITECTURE, SERVICES, TEAM, REQUIREMENTS |
 | doc-v1.7 | 2026-12-13 | One person now, six or more later: plan the growth | TEAM, REQUIREMENTS |
+| doc-v1.8 | 2026-12-13 | Protected, shared network for invited people on the same Wi-Fi, with ideas from Bitcoin | NETWORK, REQUIREMENTS, ARCHITECTURE |
 
 ## Build status
 
@@ -27,3 +28,4 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | 6 | Backup, encryption, hardening, guide | Built; the full acceptance check follows when the stage 3 model is ready | 12 of 12 backup tests and 13 of 13 API tests passed. On a temporary copy, a deleted file, a chat and the accounts all came back after a restore. The recovery key alone also opened the backup. No known vulnerable web or API packages. The live data folder is protected by Windows permissions but not encrypted. Use from other devices is not included |
 | 7 | Our own speech model (research) | Code done; proof test running | 50 of 50 voice tests passed. Needs at least 20 minutes of one person's speech |
 | 8 | Move to services (doc-v1.6) | Designed, not started | |
+| 9 | Private shared network (doc-v1.8) | Part 9.1 started | |

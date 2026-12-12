@@ -1,0 +1,67 @@
+# VThink.SI: Private shared network
+
+**Version:** doc-v1.8 | **Date:** 2026-12-13
+
+People who are invited, on the same Wi-Fi, share approved knowledge and the AI model. There is no central server. The design takes three ideas from Bitcoin: signatures, a linked history, and copies held by the members. It uses no coin, no mining and no public chain.
+
+## What is shared
+
+| Shared, encrypted, only with members of that space | Never leaves its PC |
+|---|---|
+| Approved `.qkb` bundles | Chats and questions |
+| The linked history of approvals | Voice recordings and voice messages |
+| Finished model versions | Accounts, passwords and keys |
+
+## Parts
+
+```
+   PC 1 (owner)  <------ encrypted, same Wi-Fi ------>  PC 2 (member)
+        ^                                                    ^
+        +------------------->  PC 3 (member)  <--------------+
+
+   Each PC:  own signing key  +  signed bundles  +  linked history  +  own model
+```
+
+### 1. Signatures
+Each PC makes its own Ed25519 key. Windows protects the secret half. Every approval, update, switch on or off, and removal is signed. A changed or unsigned bundle is never used for answers.
+
+### 2. Linked history
+Each history entry holds the fingerprint of the bundle and of the entry before it. Changing, removing or reordering an old entry breaks the links. The PC also remembers the newest entry, so cutting off the end is noticed.
+
+Each PC writes only its own chain in each space. Entries carry a counter, so all PCs reach the same result without mining: for each bundle the highest counter wins, and the key decides a tie.
+
+### 3. Members
+- The person who creates a space owns it. The owner's signed entries say who is a member, and who may publish.
+- An invitation is a short code for one person. It works once and for 10 minutes. It holds the owner's key fingerprint, so a stranger on the Wi-Fi cannot pretend to be the owner.
+- Both people compare a short number on their screens before the new member is accepted.
+
+### 4. Sharing between PCs
+- Off until an administrator turns it on. Only private networks are allowed, never the internet.
+- Connections use TLS 1.3, and both sides must show a known key.
+- Each space has its own key. Copies travel and are stored for others in encrypted form.
+- A received bundle is used only after its signature, history, checksums and the publisher's permission are all correct.
+- A received model is only data and never a program. An administrator must still activate it.
+
+### 5. Removing a member
+The space gets a new key, and the removed member receives nothing new. They may keep what they already had. No system can take back a copy from another person's PC.
+
+## What it protects against
+
+| Danger | Protection |
+|---|---|
+| A PC or disk fails | Other members hold copies of shared knowledge. Chats and voices still need a backup |
+| Someone changes a file or the history | Signatures and links. The file is no longer used |
+| A stranger on the Wi-Fi listens or joins | Encryption, invitation codes and known keys |
+| A false bundle from a member without permission | The publisher's permission is checked by every PC |
+
+It does **not** protect against a program running in your own Windows account, a member who copies text on purpose, or an administrator who approves a wrong file. A signature proves which PC approved a file, not that the file is true.
+
+## Build order
+
+| Part | Work | Finished when |
+|---|---|---|
+| 9.1 | Signatures and linked history on one PC | Every kind of change made outside the program is noticed |
+| 9.2 | Owners, members and invitations | A stranger and a used code are both refused |
+| 9.3 | Sharing on the same Wi-Fi, as a seventh service, **Network** | Two PCs show the same knowledge after one was offline |
+| 9.4 | Removing members, sharing models | A removed member receives nothing new |
+| 9.5 | Security review and a test with real people | Findings are fixed and recorded |
