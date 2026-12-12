@@ -1,6 +1,6 @@
 # VThink.SI: Architecture
 
-**Version:** doc-v1.6 | **Date:** 2026-12-13
+**Version:** doc-v1.7 | **Date:** 2026-12-13
 
 VThink.SI is being divided into small services, so that several people can work at the same time. Each service has one job, one owner, its own data and its own tests.
 

@@ -1,6 +1,6 @@
 # VThink.SI: Workflows
 
-**Version:** doc-v1.6 | **Date:** 2026-12-13
+**Version:** doc-v1.7 | **Date:** 2026-12-13
 
 ## A. Admin teaches the bot
 ```

@@ -1,6 +1,6 @@
 # VThink.SI: Working as a team
 
-**Version:** doc-v1.6 | **Date:** 2026-12-13
+**Version:** doc-v1.7 | **Date:** 2026-12-13
 
 ## Who owns what
 
@@ -17,12 +17,27 @@ An owner reviews every change in their area and keeps its contract correct. Othe
 
 | Team size | Suggested split |
 |---|---|
+| 1 (now) | All areas, one at a time. See "Growing from one person" |
 | 2 | A + E + F, and B + C + D |
 | 3 | A + F, B + E, and C + D |
 | 4 | A + F, B, C + D, and E |
 | 6 | one area each |
+| More than 6 | A second person in the busiest areas first: C, then B, then E. Keep six areas and six owners |
 
 Each area needs a second person who understands it, so that work continues when the owner is away.
+
+## Growing from one person
+
+Separate services help people work side by side. For one person they mostly add work: more programs to start, watch and repair. So the borders are made now, and each service is taken out when somebody is ready to own it.
+
+| People | What to do |
+|---|---|
+| 1 (now) | Steps 0 to 2 below: exam, contracts, automatic checks, shared libraries. An automatic check stops one area from using the inside of another. The product still runs as two programs |
+| 2 or 3 | Take out Voice, then Answer (steps 3 and 4). New people start in the area they will own |
+| 4 to 6 | Take out the rest (steps 5 to 8). Each area has its own owner |
+| More than 6 | Pairs in the busiest areas. Split a service again only when two people keep getting in each other's way |
+
+Working alone, still use branches, automatic checks and pull requests. The history then explains the project to the people who join later.
 
 ## Folders
 
@@ -74,7 +89,7 @@ A change to the requirements still gets a new document version and tag before th
 
 ## Moving from today's program to services
 
-One step at a time. After each step the whole product works and can be released.
+One step at a time. Steps 0 to 2 are done now, and the others as people join. After each step the whole product works and can be released.
 
 | Step | Work | Owner | Finished when |
 |---|---|---|---|

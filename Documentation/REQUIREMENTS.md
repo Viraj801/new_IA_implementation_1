@@ -1,6 +1,6 @@
 # VThink.SI: Requirements
 
-**Version:** doc-v1.6 | **Date:** 2026-12-13
+**Version:** doc-v1.7 | **Date:** 2026-12-13
 
 VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -64,6 +64,7 @@ This changes the blueprint's "no database server" rule for login only.
 - The services are Gateway, Identity, Knowledge, Answer, Voice and Backup. Training is a separate job.
 - All earlier decisions stay: our own model, local data on the SSD, and MySQL for login only.
 - The move happens step by step, and the product works after every step. See [TEAM.md](TEAM.md).
+- One person builds it now, and six or more may join later (doc-v1.7). Borders, contracts and checks are made first. Services are taken out as people join.
 
 ## Decisions: documentation (doc-v1.4)
 

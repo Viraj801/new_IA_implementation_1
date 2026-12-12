@@ -12,6 +12,7 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | doc-v1.4 | 2026-12-12 | Manage documentation: take each command as a version, tag it, then implement | REQUIREMENTS, COMMAND_LOG |
 | doc-v1.5 | 2026-12-13 | Change the product name from QKey AI to VThink.SI | REQUIREMENTS, ARCHITECTURE, WORKFLOWS |
 | doc-v1.6 | 2026-12-13 | Architecture for a team, designed as small services | ARCHITECTURE, SERVICES, TEAM, REQUIREMENTS |
+| doc-v1.7 | 2026-12-13 | One person now, six or more later: plan the growth | TEAM, REQUIREMENTS |
 
 ## Build status
 

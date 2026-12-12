@@ -1,6 +1,6 @@
 # VThink.SI: Services
 
-**Version:** doc-v1.6 | **Date:** 2026-12-13
+**Version:** doc-v1.7 | **Date:** 2026-12-13
 
 This is the target design. Paths marked * already exist in the present program under a similar name.
 
