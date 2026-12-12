@@ -116,6 +116,8 @@ def create_bundle(target: Path, bundle_id: str, space_id: str, title: str,
             }
             if document.extracted is not None:
                 entry["processingStatus"] = "processed"
+                if "pageCount" in document.extracted:
+                    entry["pageCount"] = document.extracted["pageCount"]
                 entry["extractedAs"] = f"extracted/{document_id}.json"
                 write_json(entry["extractedAs"],
                            {**document.extracted, "documentId": document_id})

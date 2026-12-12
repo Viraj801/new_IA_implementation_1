@@ -17,7 +17,7 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 |---|---|---|---|
 | 0 | Documents, log and tags | Done | Tags doc-v1.0 to doc-v1.4 created |
 | 1 | Neural network basics and `.qkb` bundles | Done (tag `stage-1`) | 34 of 34 automated tests passed. Neuron learned AND. Damaging every byte of a sample bundle never let changed content through |
-| 2 | File readers, OCR, search, tokenizer | Not started | |
+| 2 | File readers, OCR, search, tokenizer | Done (tag `stage-2`) | 89 of 89 automated tests passed. Two sample Hindi/English PDFs: 184 of 184 words read correctly. Not yet tested on your own files |
 | 3 | Our model answers from files | Not started | |
 | 4 | MySQL login, C# API, web pages | Not started | |
 | 5 | Voice messages from recordings | Not started | |

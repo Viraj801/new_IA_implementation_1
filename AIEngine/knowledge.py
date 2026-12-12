@@ -1,0 +1,80 @@
+"""Command line to teach and search. Run: python -m AIEngine.knowledge --help"""
+import argparse
+import sys
+from pathlib import Path
+
+from .bundles import BundleError, KnowledgeStore
+from .config import data_root
+from .ingestion import DraftStore, ReadError
+from .ingestion.drafts import describe
+from .retrieval import SearchEngine
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(prog="python -m AIEngine.knowledge")
+    commands = parser.add_subparsers(dest="command", required=True)
+    read = commands.add_parser("read", help="read files and make a draft to check")
+    read.add_argument("files", nargs="+", type=Path)
+    read.add_argument("--space", required=True, help="knowledge space, for example personal")
+    read.add_argument("--title", required=True)
+    read.add_argument("--bundle", help="existing bundle ID, to replace it with a new version")
+    commands.add_parser("drafts", help="show drafts waiting to be checked")
+    for name, text in (("approve", "use the checked text"), ("discard", "delete a draft")):
+        commands.add_parser(name, help=text).add_argument("draft")
+    search = commands.add_parser("search", help="find passages")
+    search.add_argument("question")
+    search.add_argument("--space", required=True)
+    synonym = commands.add_parser("synonym", help="add words that mean the same")
+    synonym.add_argument("phrases", nargs="+")
+    synonym.add_argument("--space", required=True)
+    commands.add_parser("rebuild", help="rebuild the search index").add_argument(
+        "--space", required=True)
+    args = parser.parse_args()
+
+    try:
+        store = KnowledgeStore(data_root())
+        drafts, engine = DraftStore(store), SearchEngine(store)
+        if args.command == "read":
+            draft_id = drafts.create(args.space, args.title, args.files, args.bundle)
+            print(f"Draft: {draft_id}")
+            for document, path in zip(drafts.get(draft_id)["documents"],
+                                      drafts.review_files(draft_id)):
+                print(f"\n{document['fileName']}: {len(document['passages'])} passage(s)")
+                for warning in document["warnings"]:
+                    print(f"  Warning: {warning}")
+                print(f"  Check and correct: {path}")
+            print(f"\nThen run: python -m AIEngine.knowledge approve {draft_id}")
+        elif args.command == "drafts":
+            for draft in drafts.list_drafts():
+                names = ", ".join(document["fileName"] for document in draft["documents"])
+                print(f"{draft['draftId']}  {draft['spaceId']}  {draft['title']}  ({names})")
+        elif args.command == "approve":
+            info = drafts.approve(args.draft)
+            print(f"Approved: {info.bundle_id} version {info.version} is active")
+        elif args.command == "discard":
+            drafts.discard(args.draft)
+            print("Done")
+        elif args.command == "synonym":
+            engine.set_synonyms(args.space, engine.synonyms(args.space) + [args.phrases])
+            print("Done")
+        elif args.command == "rebuild":
+            print(f"Indexed {engine.rebuild(args.space)} passage(s)")
+        else:
+            results = engine.search(args.space, args.question)
+            if not results:
+                print("No matching passages.")
+            for number, result in enumerate(results, 1):
+                place = describe(result.passage)
+                print(f"{number}. {result.passage['fileName']}{', ' + place if place else ''}"
+                      f"  (score {result.score:.2f}, covers {result.coverage:.0%})")
+                print("   " + result.passage["text"].replace("\n", "\n   "))
+        return 0
+    except (BundleError, ReadError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
