@@ -17,7 +17,6 @@ LOGIN = {"users": [{"id": 1, "email": "asha@example.com"}], "spaces": []}
 @pytest.fixture
 def data(tmp_path, monkeypatch):
     monkeypatch.setattr("AIEngine.config.Limits.min_free_bytes", 0)
-    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "windows"))
     store = KnowledgeStore(tmp_path / "data")
     source = tmp_path / "rules.txt"
     source.write_text("Twelve days of leave.")

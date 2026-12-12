@@ -13,7 +13,9 @@ import tempfile
 from pathlib import Path
 
 from ..config import data_root
+from ..bundles import BundleError
 from ..errors import BackupError
+from ..ledger import Ledger
 from . import vault
 from .store import check_free, switch, unpack
 
@@ -41,6 +43,7 @@ def main() -> int:
                 found = _open(args.file, Path(folder) / "check")
             print(f"The backup is good: {found['files']} files from {found['createdUtc']}")
         elif args.command == "unpack":
+            Ledger(root)  # opens the signing key now, before anything is changed
             check_free(root)
             if restored.exists():  # left from a restore that was stopped
                 shutil.rmtree(restored)
@@ -50,7 +53,7 @@ def main() -> int:
             kept = switch(root, restored)
             print("Restored." + (f" Your earlier data is kept in {kept}" if kept else ""))
         return 0
-    except BackupError as error:
+    except (BackupError, BundleError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 

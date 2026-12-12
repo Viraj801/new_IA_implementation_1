@@ -6,7 +6,7 @@ from pathlib import Path
 MB = 1024 * 1024
 NO_ANSWER = "I don't have this information in my approved knowledge base."
 DATA_FOLDERS = ("Knowledge", "Working", "SearchIndex", "Models", "Conversations",
-                "Audio", "Backups", "Audit")
+                "Audio", "Backups", "Audit", "Ledger")
 
 
 def data_root() -> Path:

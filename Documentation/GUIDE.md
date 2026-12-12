@@ -63,6 +63,8 @@ On a new PC, run `setup.ps1` and `setup-database.ps1` first. The restore then as
 
 - VThink.SI works only on this PC. Other devices on the Wi-Fi cannot open it.
 - Other Windows accounts on this PC cannot open the data folder, except administrators.
+- Every change to approved knowledge is signed by this PC. **Knowledge > Signed history** shows who changed what. If a file was changed outside VThink.SI, the bot stops using it and the page tells you.
+- The signature protects against changed files. It cannot stop a harmful program that runs in your own Windows account.
 - Backups are encrypted. The data folder on this PC is **not**. If the PC could be stolen, turn on **Device encryption** or BitLocker in Windows Settings, under **Privacy & security**, if your PC offers it.
 
 ## When something goes wrong
@@ -73,4 +75,6 @@ On a new PC, run `setup.ps1` and `setup-database.ps1` first. The restore then as
 | The AI engine is not running | Close the window and run `start.ps1` again |
 | The login database is not available | Start the Windows service `MySQL93` |
 | I don't have this information in my approved knowledge base | Check the knowledge space, and that the file is approved and turned on |
+| This bundle was changed outside VThink.SI | Delete it and teach the file again, or restore a backup |
+| The signed history of your knowledge does not match | Restore a backup. If you have none, stop VThink.SI and run `.\.venv\Scripts\python.exe -m AIEngine.ledger accept`. It turns all knowledge off. Check each file, then turn it on again |
 | The backup folder is not there | Connect the backup disk |

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type Bundle, type DraftSummary } from './api';
 import { Review } from './Review';
+import { SignedHistory } from './SignedHistory';
 import { Synonyms } from './Synonyms';
 import { Field, Message, useAction } from './ui';
 
@@ -81,12 +82,13 @@ export function Knowledge() {
       {bundles.length === 0 && <p className="quiet">Nothing is approved yet.</p>}
       <ul className="list">
         {bundles.map(bundle => (
-          <li key={bundle.bundleId} className={bundle.active ? '' : 'off'}>
+          <li key={bundle.bundleId} className={bundle.active && !bundle.problem ? '' : 'off'}>
             <div>
               <strong>{bundle.title}</strong>
               <small>{bundle.spaceId} · version {bundle.version}
                 {bundle.active ? '' : ' · off, not used for answers'}</small>
               <small>{bundle.documents.map(document => document.fileName).join(', ')}</small>
+              {bundle.problem && <Message kind="problem">{bundle.problem}</Message>}
             </div>
             <div className="actions">
               <button disabled={busy} onClick={() => change(bundle, bundle.active ? 'deactivate' : 'activate',
@@ -103,6 +105,7 @@ export function Knowledge() {
         ))}
       </ul>
       {spaces.length > 0 && <Synonyms spaces={spaces} />}
+      <SignedHistory changes={bundles} />
     </section>
   );
 }

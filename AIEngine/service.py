@@ -19,12 +19,13 @@ from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
 from .backup import BackupStore
-from .bundles import BundleError, KnowledgeStore
+from .bundles import BundleError
 from .config import data_root
 from .conversations import ConversationStore
 from .errors import BackupError, ModelError, VoiceError
 from .ingestion import DraftStore, ReadError
 from .ingestion.readers import MAX_FILE_BYTES, READERS
+from .ledger import open_store
 from .retrieval import SearchEngine
 from .voice import VoiceStore, suggest
 from .voice.store import CONSENT
@@ -85,7 +86,7 @@ class Bot:
 def create_app(root: Path, key: str) -> FastAPI:
     if len(key) < 32:
         raise ValueError("QKEYAI_ENGINE_KEY must have at least 32 characters.")
-    store = KnowledgeStore(root)
+    store = open_store(root)
     drafts, engine = DraftStore(store), SearchEngine(store)
     conversations, bot = ConversationStore(store.root), Bot(store.root, engine)
     voices, backups = VoiceStore(store.root), BackupStore(store)
@@ -272,6 +273,12 @@ def create_app(root: Path, key: str) -> FastAPI:
     def discard(draft_id: str):
         drafts.discard(draft_id)
         return {"ok": True}
+
+    @app.get("/knowledge/history")
+    def signed_history():
+        problem = store.ledger.problem()
+        return {"problem": problem, "key": store.ledger.me,
+                "entries": [] if problem else store.ledger.entries()}
 
     @app.get("/knowledge/voices")
     def list_voices():

@@ -22,7 +22,8 @@ STORED_NAME = re.compile(r"(bundle_[a-z0-9_-]{1,56})\.v([0-9]{6})\.qkb")
 
 
 class KnowledgeStore:
-    def __init__(self, root: Path, limits: Limits = Limits()):
+    def __init__(self, root: Path, limits: Limits = Limits(), ledger=None):
+        self.ledger = ledger  # the signed history, see ledger/history.py
         self.root, self.limits = Path(root), limits
         for folder in DATA_FOLDERS:
             (self.root / folder).mkdir(parents=True, exist_ok=True)
@@ -37,15 +38,21 @@ class KnowledgeStore:
     # ---- Reading ----
 
     def list_bundles(self, space_id: str | None = None) -> list[dict]:
-        return [{"bundleId": bundle_id, **entry}
-                for bundle_id, entry in sorted(self._catalog().items())
-                if not entry["deleting"] and space_id in (None, entry["spaceId"])]
+        found = [{"bundleId": bundle_id, **entry}
+                 for bundle_id, entry in sorted(self._catalog().items())
+                 if not entry["deleting"] and space_id in (None, entry["spaceId"])]
+        if self.ledger:
+            for entry in found:
+                entry["problem"] = self.ledger.bundle_problem(
+                    entry["bundleId"], entry, self._path(entry["bundleId"], entry["version"]))
+        return found
 
     def active_paths(self, space_id: str) -> list[Path]:
         """Bundles that search may use. A knowledge space is always required."""
         require_id(SPACE_ID, space_id, "knowledge space")
         return [self._path(entry["bundleId"], entry["version"])
-                for entry in self.list_bundles(space_id) if entry["active"]]
+                for entry in self.list_bundles(space_id)
+                if entry["active"] and not entry.get("problem")]
 
     def inspect(self, bundle_id: str) -> BundleInfo:
         entry = self._entry(self._catalog(), bundle_id)
@@ -94,11 +101,13 @@ class KnowledgeStore:
 
     def set_active(self, bundle_id: str, active: bool, actor: str = "local") -> None:
         with self._change("activate" if active else "deactivate", actor, bundle_id) \
-                as (catalog, _):
+                as (catalog, audit):
             entry = self._entry(catalog, bundle_id)
             if active:
+                self._require_signed(bundle_id, entry["version"])
                 read_bundle(self._path(bundle_id, entry["version"]), self.limits)
             entry["active"] = active
+            self._sign(audit, bundle_id, entry)
             self._save(catalog)
 
     def rollback(self, bundle_id: str, actor: str = "local") -> int:
@@ -108,11 +117,13 @@ class KnowledgeStore:
             previous = entry["previousVersion"]
             if previous is None:
                 raise BundleError("There is no previous version to go back to.")
+            self._require_signed(bundle_id, previous)
             info = read_bundle(self._path(bundle_id, previous), self.limits)
             self._check_duplicates(catalog, info)
             entry.update(version=previous, previousVersion=entry["version"],
                          title=info.metadata["title"], documents=_summary(info))
             audit["bundleVersion"] = previous
+            self._sign(audit, bundle_id, entry)
             self._save(catalog)
             return previous
 
@@ -148,8 +159,9 @@ class KnowledgeStore:
 
     def delete(self, bundle_id: str, actor: str = "local") -> None:
         """Stop using a bundle, then remove all its versions from this store."""
-        with self._change("delete", actor, bundle_id) as (catalog, _):
+        with self._change("delete", actor, bundle_id) as (catalog, audit):
             entry = self._entry(catalog, bundle_id)
+            self._sign(audit, bundle_id, entry, deleted=True)
             entry.update(active=False, deleting=True)
             self._save(catalog)
             self._finish_delete(catalog, bundle_id)
@@ -173,12 +185,40 @@ class KnowledgeStore:
                 self.orphaned.mkdir(exist_ok=True)
                 os.replace(path, self.orphaned / path.name)
                 messages.append(f"Moved unused file {path.name} to Working/orphaned")
+            if self.ledger and self.ledger.is_new:
+                self.ledger.adopt(catalog, self._path)
+                messages.append("Started the signed history")
             if messages:
                 self._audit({"action": "recover", "actor": "system", "result": "ok",
                              "details": messages})
         return messages
 
+    def accept_history(self) -> None:
+        """Start the signed history again after damage. All knowledge is switched off."""
+        with self._change("accept history", "local") as (catalog, _):
+            for entry in catalog.values():
+                entry["active"] = False
+            self._save(catalog)
+            self.ledger.reject()
+            self.ledger.adopt(catalog, self._path)
+
     # ---- Internal ----
+
+    def _sign(self, audit: dict, bundle_id: str, entry: dict, deleted: bool = False) -> None:
+        """Sign a change before it takes effect. If the PC stops in between, the bundle is
+        simply not used until an administrator turns it on again."""
+        if self.ledger:
+            path = None if deleted else self._path(bundle_id, entry["version"])
+            self.ledger.record(audit["action"], audit["actor"], bundle_id, entry, path, deleted)
+
+    def _require_signed(self, bundle_id: str, version: int) -> None:
+        if not self.ledger:
+            return
+        from ..ledger.history import BROKEN, CHANGED
+        if self.ledger.problem():
+            raise BundleError(BROKEN)
+        if not self.ledger.file_is_signed(bundle_id, version, self._path(bundle_id, version)):
+            raise BundleError(CHANGED)
 
     def _install(self, catalog: dict, audit: dict, staged: Path) -> BundleInfo:
         info = read_bundle(staged, self.limits)
@@ -203,6 +243,7 @@ class KnowledgeStore:
             "active": current["active"] if current else False,
             "deleting": False, "documents": _summary(info),
         }
+        self._sign(audit, info.bundle_id, catalog[info.bundle_id])
         self._save(catalog)
         if current:
             self._remove_files(info.bundle_id, keep={info.version, current["version"]})

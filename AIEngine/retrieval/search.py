@@ -124,6 +124,9 @@ class SearchEngine:
     def _load(self, space_id: str, fingerprint: list):
         try:
             saved = json.loads(self._path(space_id).read_text("utf-8"))
+            ledger = self.store.ledger  # a changed index could put false text into answers
+            if ledger and not ledger.seal_is_mine(_sealed(saved), saved["seal"]):
+                return None
             if saved["fingerprint"] != fingerprint:
                 return None
             return self._remember(space_id, fingerprint, saved["passages"])
@@ -143,7 +146,10 @@ class SearchEngine:
                               "documentId": document["documentId"],
                               "fileName": document["fileName"], "number": number}
                              for number, passage in enumerate(extracted["passages"], 1)]
-        _write_json(self._path(space_id), {"fingerprint": fingerprint, "passages": passages})
+        saved = {"space": space_id, "fingerprint": fingerprint, "passages": passages}
+        if self.store.ledger:
+            saved["seal"] = self.store.ledger.seal(_sealed(saved))
+        _write_json(self._path(space_id), saved)
         return self._remember(space_id, fingerprint, passages)
 
     def _remember(self, space_id: str, fingerprint: list, passages: list[dict]):
@@ -155,6 +161,11 @@ class SearchEngine:
 def _same(first: Word, second: Word) -> bool:
     return first.exact == second.exact or (first.sound is not None
                                            and first.sound == second.sound)
+
+
+def _sealed(saved: dict) -> str:
+    return json.dumps([saved["space"], saved["fingerprint"], saved["passages"]],
+                      ensure_ascii=False)
 
 
 def _write_json(path: Path, value) -> None:

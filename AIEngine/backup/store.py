@@ -18,9 +18,10 @@ from pathlib import Path, PurePosixPath
 from ..bundles import BundleError, KnowledgeStore, read_bundle
 from ..config import Limits
 from ..errors import BackupError
+from ..ledger import Ledger
 from . import vault
 
-FOLDERS = ("Knowledge", "Conversations", "Audio", "Audit", "Models/qkey_base_model")
+FOLDERS = ("Knowledge", "Ledger", "Conversations", "Audio", "Audit", "Models/qkey_base_model")
 NAME = re.compile(r"vthink-\d{8}-\d{6}\.backup")
 EVERY = timedelta(hours=24)
 DEFAULTS = {"folder": None, "keep": 14, "automatic": True}
@@ -137,10 +138,10 @@ class BackupStore:
                 listed[name] = {"size": size, "sha256": digest.hexdigest()}
 
             with self.store.paused():  # the catalog and its bundles must fit together
-                for name, path in _files(self.root, ("Knowledge",)):
+                for name, path in _files(self.root, FOLDERS[:2]):
                     with open(path, "rb") as source:
                         add(name, _chunks(source))
-            for name, path in _files(self.root, FOLDERS[1:]):
+            for name, path in _files(self.root, FOLDERS[2:]):
                 try:
                     source = open(path, "rb")
                 except FileNotFoundError:
@@ -219,6 +220,7 @@ def switch(root: Path, restored: Path) -> Path | None:
         if kept and kept.exists() and not root.exists():
             os.rename(kept, root)
         raise BackupError(IN_USE) from error
+    Ledger(root).trust_restored()
     settings = kept / "Backups" / "settings.json" if kept else None
     if settings and settings.exists():  # daily backups must go on after a restore
         (root / "Backups").mkdir(exist_ok=True)

@@ -8,6 +8,7 @@ from .config import data_root
 from .errors import ModelError
 from .ingestion import DraftStore, ReadError
 from .ingestion.drafts import describe
+from .ledger import open_store
 from .retrieval import SearchEngine
 
 
@@ -64,7 +65,7 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        store = KnowledgeStore(data_root())
+        store = open_store(data_root())
         drafts, engine = DraftStore(store), SearchEngine(store)
         if args.command in ("search", "ask"):
             problem = nothing_taught(store, drafts, args.space)

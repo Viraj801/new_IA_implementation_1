@@ -5,7 +5,8 @@ import sys
 from pathlib import Path
 
 from ..config import data_root
-from . import BundleError, DocumentInput, KnowledgeStore, read_bundle
+from ..ledger import open_store
+from . import BundleError, DocumentInput, read_bundle
 
 
 def main() -> int:
@@ -38,7 +39,7 @@ def main() -> int:
             print(f"Valid: {info.bundle_id} version {info.version}, "
                   f"{len(info.documents)} file(s)")
             return 0
-        store = KnowledgeStore(data_root())
+        store = open_store(data_root())
         if args.command == "create":
             info = store.create(args.space, args.title,
                                 [DocumentInput(path) for path in args.files], args.bundle)

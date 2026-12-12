@@ -8,11 +8,9 @@ File: header (magic, key mark, salt), then 1 MB pieces sealed with AES-256-GCM. 
 numbered and the last one is marked, so a cut, reordered or changed file is always noticed.
 """
 import base64
-import ctypes
 import hashlib
 import os
 import struct
-import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import BinaryIO
@@ -23,6 +21,7 @@ from cryptography.hazmat.primitives.hashes import SHA256
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from ..errors import BackupError
+from ..windows import ProtectionError, key_folder, protect, unprotect
 
 MAGIC = b"VTHINK-BACKUP-01"
 PIECE = 1024 * 1024
@@ -31,21 +30,23 @@ HEADER = len(MAGIC) + 8 + 32
 
 
 def key_path() -> Path:
-    base = os.environ.get("LOCALAPPDATA") or Path.home() / ".local"
-    return Path(base) / "QKeyAI" / "backup_key.dat"
+    return key_folder() / "backup_key.dat"
 
 
 def load_key() -> bytes | None:
     try:
-        return _windows(key_path().read_bytes(), protect=False)
+        return unprotect(key_path().read_bytes())
     except FileNotFoundError:
         return None
+    except ProtectionError as error:
+        raise BackupError("Windows could not open the backup key. Sign in with the Windows "
+                          "account that made it, or use the recovery key.") from error
 
 
 def save_key(key: bytes) -> None:
     path = key_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = _windows(key, protect=True)
+    data = protect(key)
     try:
         with open(path, "xb") as output:  # an existing key is never replaced
             output.write(data)
@@ -124,26 +125,3 @@ def _nonce(number: int, last: bool) -> bytes:
 
 def _derive(key: bytes, salt: bytes, use: bytes, length: int) -> bytes:
     return HKDF(SHA256(), length, salt or None, b"vthink backup " + use).derive(key)
-
-
-class _Blob(ctypes.Structure):
-    _fields_ = [("size", ctypes.c_uint32), ("data", ctypes.c_void_p)]
-
-
-def _windows(data: bytes, protect: bool) -> bytes:
-    """Let Windows lock or unlock data for the signed-in Windows user."""
-    if sys.platform != "win32":
-        raise BackupError("The backup key can be kept only on Windows.")
-    crypt = ctypes.WinDLL("crypt32", use_last_error=True)
-    kernel = ctypes.WinDLL("kernel32")
-    kernel.LocalFree.argtypes = [ctypes.c_void_p]
-    buffer = ctypes.create_string_buffer(data, len(data))
-    source, result = _Blob(len(data), ctypes.cast(buffer, ctypes.c_void_p)), _Blob()
-    call = crypt.CryptProtectData if protect else crypt.CryptUnprotectData
-    if not call(ctypes.byref(source), None, None, None, None, 1, ctypes.byref(result)):
-        raise BackupError("Windows could not open the backup key. Sign in with the Windows "
-                          "account that made it, or use the recovery key.")
-    try:
-        return ctypes.string_at(result.data, result.size)
-    finally:
-        kernel.LocalFree(result.data)

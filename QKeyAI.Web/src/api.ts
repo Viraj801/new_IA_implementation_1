@@ -66,6 +66,14 @@ export interface HistoryItem extends Answer { timeUtc: string; question: string 
 export interface Bundle {
   bundleId: string; spaceId: string; title: string; version: number;
   previousVersion: number | null; active: boolean; documents: { fileName: string }[];
+  problem?: string | null;
+}
+export interface SignedHistory {
+  problem: string | null; key: string;
+  entries: {
+    key: string; number: number; timeUtc: string; action: string; actor: string; space: string;
+    title: string; version: number; active: boolean;
+  }[];
 }
 export interface DraftSummary {
   draftId: string; spaceId: string; title: string; bundleId: string | null; files: string[];
