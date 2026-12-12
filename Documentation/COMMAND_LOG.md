@@ -1,4 +1,4 @@
-# QKey AI: Command log
+# VThink.SI: Command log
 
 Each command that changes requirements becomes a document version with a matching Git tag.
 To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
@@ -10,6 +10,7 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | doc-v1.2 | 2026-12-12 | Database server only for login and access; taught data on the local SSD | REQUIREMENTS |
 | doc-v1.3 | 2026-12-12 | Give the architecture and workflow | ARCHITECTURE, WORKFLOWS |
 | doc-v1.4 | 2026-12-12 | Manage documentation: take each command as a version, tag it, then implement | REQUIREMENTS, COMMAND_LOG |
+| doc-v1.5 | 2026-12-13 | Change the product name from QKey AI to VThink.SI | REQUIREMENTS, ARCHITECTURE, WORKFLOWS |
 
 ## Build status
 

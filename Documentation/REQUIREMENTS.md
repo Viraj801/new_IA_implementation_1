@@ -1,8 +1,8 @@
-# QKey AI: Requirements
+# VThink.SI: Requirements
 
-**Version:** doc-v1.4 | **Date:** 2026-12-12
+**Version:** doc-v1.5 | **Date:** 2026-12-13
 
-QKey AI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
+VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
 ## Functional requirements
 
@@ -51,6 +51,11 @@ This changes the blueprint's "no database server" rule for login only.
 
 - No document text, question, answer or recording is written to MySQL.
 - On this PC only C: is an SSD. Backups go to D:, which is a separate hard disk.
+
+## Decisions: name (doc-v1.5)
+
+- The product is called **VThink.SI**. Its earlier name was QKey AI, which the blueprint still uses.
+- Technical names that people do not see on the website stay the same, so existing data, logins and bundles keep working: `C:\QKeyAIData`, `qkey_ai_auth`, the `QKeyAI.*` project folders and `.qkb` files.
 
 ## Decisions: documentation (doc-v1.4)
 

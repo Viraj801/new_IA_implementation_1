@@ -1,6 +1,6 @@
-# QKey AI: Workflows
+# VThink.SI: Workflows
 
-**Version:** doc-v1.4 | **Date:** 2026-12-12
+**Version:** doc-v1.5 | **Date:** 2026-12-13
 
 ## A. Admin teaches the bot
 ```

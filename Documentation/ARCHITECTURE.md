@@ -1,6 +1,6 @@
-# QKey AI: Architecture
+# VThink.SI: Architecture
 
-**Version:** doc-v1.4 | **Date:** 2026-12-12
+**Version:** doc-v1.5 | **Date:** 2026-12-13
 
 ```
         ADMIN                    USER                 VOICE TEACHER
