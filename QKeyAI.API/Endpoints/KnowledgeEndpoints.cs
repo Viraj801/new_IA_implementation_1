@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,16 +19,8 @@ public static partial class KnowledgeEndpoints
             {
                 if (!PlainPath().IsMatch(path))
                     return Problem.Of("Not found.", 404);
-                var request = context.Request;
-                StreamContent? body = null;
-                if (request.ContentType is { } type)
-                {
-                    body = new StreamContent(request.Body);
-                    body.Headers.ContentType = MediaTypeHeaderValue.Parse(type);
-                    body.Headers.ContentLength = request.ContentLength;
-                }
-                await engine.ForwardAsync(context, new HttpMethod(request.Method),
-                    $"knowledge/{path}", body);
+                await engine.ForwardAsync(context, new HttpMethod(context.Request.Method),
+                    $"knowledge/{path}", EngineClient.BodyOf(context.Request));
                 return Results.Empty;
             }).WithMetadata(new RequestSizeLimitAttribute(LargestUpload));
     }

@@ -11,7 +11,7 @@ import sys
 import tempfile
 import threading
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
@@ -21,12 +21,15 @@ from starlette.background import BackgroundTask
 from .bundles import BundleError, KnowledgeStore
 from .config import data_root
 from .conversations import ConversationStore
-from .errors import ModelError
+from .errors import ModelError, VoiceError
 from .ingestion import DraftStore, ReadError
 from .ingestion.readers import MAX_FILE_BYTES, READERS
 from .retrieval import SearchEngine
+from .voice import VoiceStore, suggest
+from .voice.store import CONSENT
 
 MAX_FILES = 20
+MAX_RECORDING_BYTES = 8 * 1024 * 1024
 PORT = 8601
 
 
@@ -34,6 +37,12 @@ class AskRequest(BaseModel):
     space: str
     question: str = Field(min_length=1, max_length=500)
     userId: int
+    format: Literal["script", "voice"] = "script"
+
+
+class ConsentRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    consent: str
 
 
 class TextsRequest(BaseModel):
@@ -68,6 +77,7 @@ def create_app(root: Path, key: str) -> FastAPI:
     store = KnowledgeStore(root)
     drafts, engine = DraftStore(store), SearchEngine(store)
     conversations, bot = ConversationStore(store.root), Bot(store.root, engine)
+    voices = VoiceStore(store.root)
 
     def check_key(x_engine_key: Annotated[str, Header()] = "") -> None:
         if not hmac.compare_digest(x_engine_key.encode(), key.encode()):
@@ -79,6 +89,7 @@ def create_app(root: Path, key: str) -> FastAPI:
 
     @app.exception_handler(BundleError)
     @app.exception_handler(ReadError)
+    @app.exception_handler(VoiceError)
     async def known_problem(_: Request, error: Exception):
         return JSONResponse({"error": str(error)}, 400)
 
@@ -98,6 +109,10 @@ def create_app(root: Path, key: str) -> FastAPI:
         answer = bot.answerer().ask(request.space, request.question)
         result = {"answered": answer.answered, "text": answer.text, "sources": answer.sources,
                   "conflict": answer.conflict}
+        if request.format == "voice":
+            result["voice"] = {"problem": "The files disagree, so compare them as text.",
+                               "missing": []} if answer.conflict \
+                else voices.speak(request.userId, answer.text)
         conversations.add(request.userId, {
             "space": request.space, "question": request.question, **result,
             "reason": answer.reason, "modelVersion": answer.model_version})
@@ -108,6 +123,57 @@ def create_app(root: Path, key: str) -> FastAPI:
         hidden = ("reason", "modelVersion", "space")
         return [{name: value for name, value in record.items() if name not in hidden}
                 for record in conversations.history(userId, space)]
+
+    # ---- Voice: QKeyAI.API always sends the signed-in person's own number ----
+
+    @app.get("/voice/messages/{message_id}")
+    def message(message_id: str, userId: int):
+        path = voices.message_path(userId, message_id)
+        if path is None:
+            return JSONResponse({"error": "This voice message is no longer stored."}, 404)
+        return FileResponse(path, media_type="audio/wav")
+
+    @app.get("/voice/{user}")
+    def my_voice(user: int):
+        return voices.profile(user)
+
+    @app.post("/voice/{user}")
+    def create_voice(user: int, request: ConsentRequest):
+        if request.consent != CONSENT:
+            raise VoiceError("Read and accept the recording terms first.")
+        voices.create(user, request.name)
+        return {"ok": True}
+
+    @app.delete("/voice/{user}")
+    def delete_my_voice(user: int, x_actor: Actor):
+        voices.delete(user, x_actor)
+        return {"ok": True}
+
+    @app.get("/voice/{user}/prompts")
+    def prompts(user: int, space: str | None = None):
+        return suggest(voices, user, engine.passages(space) if space else [])
+
+    @app.post("/voice/{user}/recordings")
+    def add_recording(user: int, text: Annotated[str, Form(max_length=5000)],
+                      file: Annotated[UploadFile, File()]):
+        data = file.file.read(MAX_RECORDING_BYTES + 1)
+        if len(data) > MAX_RECORDING_BYTES:
+            raise VoiceError("The recording is too long.")
+        return voices.add(user, text, data)
+
+    @app.get("/voice/{user}/recordings/{key}")
+    def recording(user: int, key: str):
+        return FileResponse(voices.recording_path(user, key), media_type="audio/wav")
+
+    @app.post("/voice/{user}/recordings/{key}/confirm")
+    def confirm_recording(user: int, key: str):
+        voices.confirm(user, key)
+        return {"ok": True}
+
+    @app.delete("/voice/{user}/recordings/{key}")
+    def delete_recording(user: int, key: str):
+        voices.delete_recording(user, key)
+        return {"ok": True}
 
     # ---- Knowledge: QKeyAI.API allows only administrators to reach these ----
 
@@ -193,6 +259,25 @@ def create_app(root: Path, key: str) -> FastAPI:
     @app.delete("/knowledge/drafts/{draft_id}")
     def discard(draft_id: str):
         drafts.discard(draft_id)
+        return {"ok": True}
+
+    @app.get("/knowledge/voices")
+    def list_voices():
+        return voices.voices()
+
+    @app.post("/knowledge/voices/off")
+    def voice_off(x_actor: Actor):
+        voices.use(None, x_actor)
+        return {"ok": True}
+
+    @app.post("/knowledge/voices/{user}/use")
+    def use_voice(user: int, x_actor: Actor):
+        voices.use(user, x_actor)
+        return {"ok": True}
+
+    @app.delete("/knowledge/voices/{user}")
+    def delete_voice(user: int, x_actor: Actor):
+        voices.delete(user, x_actor)
         return {"ok": True}
 
     @app.get("/knowledge/spaces/{space}/unanswered")

@@ -60,6 +60,9 @@ class SearchEngine:
                        [query[p].exact for p in range(len(query)) if p not in matched[number]])
                 for number in ranked]
 
+    def passages(self, space_id: str) -> list[dict]:
+        return self._index(space_id)[0]
+
     def rebuild(self, space_id: str) -> int:
         with self._lock:
             return len(self._build(space_id, self._fingerprint(space_id))[1])

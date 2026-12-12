@@ -7,8 +7,9 @@ import { People } from './People';
 import { Unanswered } from './Unanswered';
 import { SignIn } from './SignIn';
 import { Message } from './ui';
+import { Voice } from './Voice';
 
-type Page = 'ask' | 'knowledge' | 'unanswered' | 'people' | 'account';
+type Page = 'ask' | 'knowledge' | 'unanswered' | 'people' | 'voice' | 'account';
 
 export function App() {
   const [me, setMe] = useState<Me | null>(null);
@@ -55,7 +56,7 @@ export function App() {
 
   const pages: [Page, string][] = [['ask', 'Ask']];
   if (me.isAdmin) pages.push(['knowledge', 'Knowledge'], ['unanswered', 'Unanswered'], ['people', 'People']);
-  pages.push(['account', 'Account']);
+  pages.push(['voice', 'Teach voice'], ['account', 'Account']);
 
   return (
     <>
@@ -75,6 +76,7 @@ export function App() {
         {page === 'knowledge' && <Knowledge />}
         {page === 'unanswered' && <Unanswered spaces={me.spaces} />}
         {page === 'people' && <People me={me} />}
+        {page === 'voice' && <Voice me={me} />}
         {page === 'account' && <Account me={me} onSignedOut={signedOut} />}
       </main>
     </>

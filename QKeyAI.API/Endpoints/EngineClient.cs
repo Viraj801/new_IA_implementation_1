@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
 
@@ -17,6 +18,17 @@ public sealed class EngineClient(HttpClient http)
         return bundles.RootElement.EnumerateArray()
             .Select(bundle => bundle.GetProperty("spaceId").GetString()!)
             .Distinct().Order().ToList();
+    }
+
+    /// <summary>Passes an upload on without keeping it in memory.</summary>
+    public static HttpContent? BodyOf(HttpRequest request)
+    {
+        if (request.ContentType is not { } type)
+            return null;
+        var body = new StreamContent(request.Body);
+        body.Headers.ContentType = MediaTypeHeaderValue.Parse(type);
+        body.Headers.ContentLength = request.ContentLength;
+        return body;
     }
 
     /// <summary>Sends a request to the engine and copies its reply to the browser.</summary>

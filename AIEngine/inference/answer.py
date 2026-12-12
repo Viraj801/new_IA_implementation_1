@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 
 import torch
 
+from ..config import NO_ANSWER
 from ..neural_network.checkpoint import Checkpoint
 from ..neural_network.transformer import PAD
 from ..retrieval import SearchEngine
@@ -17,7 +18,6 @@ from ..retrieval.search import Result
 from ..retrieval.words import words
 from .prompt import build_prompt
 
-NO_ANSWER = "I don't have this information in my approved knowledge base."
 PASSAGES = 4
 DEFAULT_DECISION = {"model": 1.0, "coverage": 0.0, "least": 0.0, "least_coverage": 0.2}
 

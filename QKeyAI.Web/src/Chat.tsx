@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, messageOf, type Answer, type HistoryItem, type Me, type Source } from './api';
 import { Message } from './ui';
+import { VoiceMessage } from './VoiceMessage';
 
-interface Turn { question: string; answer?: Answer; problem?: string }
+interface Turn { question: string; answer?: Answer; problem?: string; isNew?: boolean }
+type Format = 'script' | 'voice';
 
 export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
   const [chosen, setChosen] = useState('');
@@ -10,6 +12,7 @@ export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
+  const [format, setFormat] = useState<Format>('script');
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,7 +37,7 @@ export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
     setTurns(old => [...old, { question: text }]);
     let result: Partial<Turn>;
     try {
-      result = { answer: await api<Answer>('POST', '/ask', { space, question: text }) };
+      result = { answer: await api<Answer>('POST', '/ask', { space, question: text, format }), isNew: true };
     } catch (error) {
       result = { problem: messageOf(error) };
     }
@@ -69,7 +72,7 @@ export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
         {turns.map((turn, number) => (
           <article key={number}>
             <p className="question">{turn.question}</p>
-            {turn.answer ? <Reply answer={turn.answer} />
+            {turn.answer ? <Reply answer={turn.answer} isNew={turn.isNew} />
               : turn.problem ? <Message kind="problem">{turn.problem}</Message>
                 : <p className="quiet">Reading the approved files…</p>}
           </article>
@@ -77,6 +80,11 @@ export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
         <div ref={end} />
       </div>
       <form className="ask" onSubmit={ask}>
+        <select aria-label="Answer format" value={format} disabled={busy}
+          onChange={e => setFormat(e.target.value as Format)}>
+          <option value="script">Script</option>
+          <option value="voice">Voice message</option>
+        </select>
         <input aria-label="Your question" placeholder="Type your question" value={question}
           maxLength={500} onChange={e => setQuestion(e.target.value)} autoFocus />
         <button className="main" disabled={busy || !question.trim()}>Ask</button>
@@ -85,11 +93,12 @@ export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
   );
 }
 
-function Reply({ answer }: { answer: Answer }) {
-  if (!answer.answered) return <p className="refusal">{answer.text}</p>;
+function Reply({ answer, isNew }: { answer: Answer; isNew?: boolean }) {
+  const voice = answer.voice && <VoiceMessage voice={answer.voice} text={answer.text} play={isNew} />;
+  if (!answer.answered) return <div className="refusal">{voice ?? <p>{answer.text}</p>}</div>;
   return (
     <blockquote className={answer.conflict ? 'reply conflict' : 'reply'}>
-      <p>{answer.text}</p>
+      {voice ?? <p>{answer.text}</p>}
       <footer>{answer.sources.map((source, number) => <cite key={number}>{place(source)}</cite>)}</footer>
     </blockquote>
   );

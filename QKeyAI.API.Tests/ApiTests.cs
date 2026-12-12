@@ -273,6 +273,42 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
     }
 
     [Fact]
+    public async Task People_reach_only_their_own_voice()
+    {
+        var admin = await api.Reset();
+        var id = await Create(admin, NewUser("u@example.com", "company"));
+        var user = await api.SignIn("u@example.com");
+        const string recording = "rec_0123456789ab", message = "msg_0123456789ab";
+        async Task Sends(string method, string path, string expected, HttpContent? body = null)
+        {
+            Assert.Equal(HttpStatusCode.OK, await Status(user.SendAsync(
+                new(new(method), $"/api/voice{path}") { Content = body })));
+            Assert.Equal((method, expected), (api.EngineCalls.Last().Method, api.EngineCalls.Last().Path));
+        }
+        await Sends("GET", "", $"/voice/{id}");
+        await Sends("POST", "", $"/voice/{id}", JsonContent.Create(new { consent = "yes", name = "Other" }));
+        Assert.Contains("\"name\":\"Person\"", api.EngineCalls.Last().Body);
+        await Sends("POST", "/recordings", $"/voice/{id}/recordings",
+            new MultipartFormDataContent { { new StringContent("hello"), "text" } });
+        Assert.Contains("hello", api.EngineCalls.Last().Body);
+        await Sends("GET", $"/recordings/{recording}", $"/voice/{id}/recordings/{recording}");
+        await Sends("POST", $"/recordings/{recording}/confirm", $"/voice/{id}/recordings/{recording}/confirm");
+        await Sends("DELETE", $"/recordings/{recording}", $"/voice/{id}/recordings/{recording}");
+        await Sends("GET", $"/messages/{message}?userId=1", $"/voice/messages/{message}?userId={id}");
+        await Sends("GET", "/prompts?space=company", $"/voice/{id}/prompts?space=company");
+        await Sends("DELETE", "", $"/voice/{id}");
+
+        var calls = api.EngineCalls.Count;
+        Assert.Equal(HttpStatusCode.Forbidden, await Status(user.GetAsync("/api/voice/prompts?space=personal")));
+        foreach (var path in new[] { "recordings/..%2f..%2f1", "recordings/rec_1", "messages/x%3fuserId=1" })
+            Assert.Equal(HttpStatusCode.NotFound, await Status(user.GetAsync($"/api/voice/{path}")));
+        Assert.Equal(HttpStatusCode.Forbidden, await Status(
+            user.PostAsync($"/api/admin/knowledge/voices/{id}/use", null)));
+        Assert.Equal(HttpStatusCode.Unauthorized, await Status(api.Visitor().GetAsync("/api/voice")));
+        Assert.Equal(calls, api.EngineCalls.Count);
+    }
+
+    [Fact]
     public async Task The_database_never_holds_questions_or_plain_keys()
     {
         var admin = await api.Reset();

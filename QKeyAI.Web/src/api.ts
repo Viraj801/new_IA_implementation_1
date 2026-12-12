@@ -44,7 +44,23 @@ export interface Source {
   fileName: string; page?: number; sheet?: string; slide?: number; row?: number; heading?: string;
 }
 export interface Answer {
-  answered: boolean; text: string; sources: Source[]; conflict: boolean;
+  answered: boolean; text: string; sources: Source[]; conflict: boolean; voice?: VoiceResult;
+}
+/** Either a message to play, or why the answer could not be spoken. */
+export interface VoiceResult {
+  messageId?: string; seconds?: number; problem?: string; missing?: string[];
+}
+export interface Recording {
+  recordingId: string; text: string; seconds: number; checked: boolean;
+  words: { show: string; start: number; end: number }[];
+}
+export type MyVoice = { exists: false; consent: string } | {
+  exists: true; inUse: boolean; name: string; consent: string; minutes: number; wordCount: number;
+  recordings: Recording[];
+};
+export interface Prompts { prompts: string[]; starters: string[]; total: number; ready: number }
+export interface VoiceSummary {
+  voiceId: number; name: string; inUse: boolean; minutes: number; wordCount: number;
 }
 export interface HistoryItem extends Answer { timeUtc: string; question: string }
 export interface Bundle {

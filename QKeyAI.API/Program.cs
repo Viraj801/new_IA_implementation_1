@@ -46,7 +46,7 @@ var app = builder.Build();
 app.Use(async (context, next) =>
 {
     var headers = context.Response.Headers;
-    headers.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data:; "
+    headers.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; "
         + "frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
     headers.XContentTypeOptions = "nosniff";
     headers["Referrer-Policy"] = "no-referrer";
@@ -87,6 +87,7 @@ app.UseAuthorization();
 
 app.MapAuth();
 app.MapChat();
+app.MapVoice();
 var admin = app.MapGroup("/api/admin").RequireAuthorization("admin");
 admin.MapUsers();
 admin.MapKnowledge();

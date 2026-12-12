@@ -5,9 +5,9 @@ namespace QKeyAI.API.Endpoints;
 
 public static class ChatEndpoints
 {
-    private const string NoAccess = "You do not have access to this knowledge space.";
+    internal const string NoAccess = "You do not have access to this knowledge space.";
 
-    private sealed record AskRequest(string? Space, string? Question);
+    private sealed record AskRequest(string? Space, string? Question, string? Format);
 
     public static void MapChat(this IEndpointRouteBuilder app)
     {
@@ -39,7 +39,8 @@ public static class ChatEndpoints
             if (!await MayUseAsync(database, user, request.Space))
                 return Problem.Of(NoAccess, 403);
             await engine.ForwardAsync(context, HttpMethod.Post, "ask",
-                JsonContent.Create(new { space = request.Space, question, userId = user.Id }));
+                JsonContent.Create(new { space = request.Space, question, userId = user.Id,
+                    format = request.Format == "voice" ? "voice" : "script" }));
             return Results.Empty;
         }).RequireRateLimiting("ask");
 
@@ -55,7 +56,7 @@ public static class ChatEndpoints
         });
     }
 
-    private static async Task<bool> MayUseAsync(AuthDatabase database, User user, string? space) =>
+    internal static async Task<bool> MayUseAsync(AuthDatabase database, User user, string? space) =>
         !string.IsNullOrEmpty(space)
         && (user.IsAdmin || (await database.SpacesOfAsync(user.Id)).Contains(space));
 }

@@ -32,7 +32,17 @@ powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 The website opens at http://localhost:8600. The first visit creates the administrator.
 MySQL stores only login and access data. After changing the web pages, add `-Rebuild`.
 
-The commands below do the same work without the website.
+### Teach a voice
+
+1. Open **Teach voice**, agree to the terms, choose a sentence and record it. A sound file of everyday speech also works, with its words typed exactly.
+2. Leave a short pause between words. Normal speech is cut by estimate, so press each word to check it, then confirm.
+3. An administrator chooses **Use for answers**.
+4. On **Ask**, choose **Voice message**.
+
+An answer is spoken only if every word in it has been recorded. Otherwise the script is shown with the words still to record.
+Recordings stay in `C:\QKeyAIData\Audio`. Deleting a voice also deletes every message spoken with it.
+
+The commands below teach files and search without the website.
 
 ## Teach files and search them
 
