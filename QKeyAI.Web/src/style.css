@@ -90,6 +90,8 @@ summary { cursor: pointer; color: var(--soft); font-size: .925rem; }
 button.recording { background: var(--bad); border-color: var(--bad); color: var(--page); }
 .key { font: 1.15rem/1.8 Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
 progress { display: block; width: 100%; height: .6rem; accent-color: var(--brand); }
+h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
+.row select { width: auto; }
 .ask select { width: auto; background: var(--card); }
 .ask { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem 0; background: var(--page); }
 .ask input:not([type=checkbox]) { flex: 1; width: auto; min-width: 12rem; background: var(--card); padding: .7rem .9rem; }

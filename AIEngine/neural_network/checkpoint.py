@@ -94,6 +94,18 @@ class ModelStore:
         return sorted(path.name for path in self.checkpoints.iterdir()
                       if not path.name.startswith("."))
 
+    def describe(self) -> dict[str, dict]:
+        """{version: what info.json says}. A version that cannot be read is left out."""
+        found = {}
+        for version in self.versions():
+            try:
+                info = json.loads((self.checkpoints / version / "info.json").read_text("utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(info, dict):
+                found[version] = info
+        return found
+
     def active(self) -> dict:
         if not self.active_path.exists():
             raise ModelError("No model is active yet. Answers will work when training is finished.")
@@ -104,6 +116,11 @@ class ModelStore:
         previous = self.active()["version"] if self.active_path.exists() else None
         if previous != version:
             self._set_active(version, previous)
+
+    def use_for_answers(self, version: str) -> None:
+        if self.load(version).info.get("purpose") != "answers":
+            raise ModelError("This version only learned language and cannot answer.")
+        self.activate(version)
 
     def rollback(self) -> str:
         current = self.active()

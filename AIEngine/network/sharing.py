@@ -4,6 +4,7 @@ Every PC calls out its address on the Wi-Fi. Every half minute it asks the membe
 reach what they have, and takes what it does not have. It never sends anything unasked.
 Each line and file is checked here, so it does not matter which member it came from.
 """
+import hashlib
 import json
 import socket
 import threading
@@ -13,6 +14,7 @@ from datetime import datetime, timezone
 import uvicorn
 
 from ..bundles import BundleError, KnowledgeStore
+from ..errors import ModelError
 from ..ledger.history import KEY, SPLIT
 from ..windows import read, replace
 from .invitations import Invitations, Joining
@@ -36,6 +38,7 @@ class Sharing:
         self.problem: str | None = None
         self._peers: dict[str, dict] = {}   # key -> host, port, seen (clock), met (time of a sync)
         self._spaces: dict[str, dict] = {}  # space -> time and problem of the last round
+        self._refused: dict[str, str] = {}  # fingerprint of a model -> why it cannot be used
         self._joining: dict | None = None
         self._server: uvicorn.Server | None = None
         self._running: threading.Thread | None = None
@@ -63,7 +66,7 @@ class Sharing:
             except OSError as error:
                 raise BundleError(f"Another program uses port {self.port}, so sharing cannot "
                                   "start.") from error
-            app = create_app(self.store, self.invitations, self._met)
+            app = create_app(self.store, self.invitations, self._model_file, self._met)
             server = uvicorn.Server(uvicorn.Config(
                 app, log_level="critical", access_log=False, server_header=False,
                 limit_concurrency=40, timeout_keep_alive=5, timeout_graceful_shutdown=2,
@@ -121,6 +124,10 @@ class Sharing:
                       for key in [owner, *(key for key in members if key != owner)]]
             spaces.append({"space": space, "role": self.ledger.role(space, self.ledger.me),
                            "members": [person for person in people if person["role"] != "removed"],
+                           "models": [{"model": entry["model"], "sha256": fingerprint,
+                                       "here": self._model_file(fingerprint) is not None,
+                                       "problem": self._refused.get(fingerprint)}
+                                      for fingerprint, entry in self.ledger.models(space).items()],
                            **{"lastTime": None, "problem": None, **self._spaces.get(space, {})}})
         return {"on": on, "problem": self.problem, "key": self.ledger.me,
                 "addresses": [f"{address}:{self.port}" for address in own_addresses()] if on else [],
@@ -139,6 +146,59 @@ class Sharing:
             if member is None:
                 raise BundleError("This person is not a member of this space.")
             self.ledger.set_member(space, key, member["name"], role, actor)
+
+    # ---- Models ----
+
+    def share_model(self, space: str, version: str, actor: str) -> None:
+        """Let the members of a space receive a finished model. Each decides about using it."""
+        from ..neural_network import package  # PyTorch takes seconds to load
+        fingerprint = package.pack(self._models(), version)
+        with self.store.paused():
+            if fingerprint not in self.ledger.models(space):
+                self.ledger.share_model(space, version, fingerprint, True, actor)
+
+    def stop_model(self, space: str, fingerprint: str, actor: str) -> None:
+        with self.store.paused():
+            entry = self.ledger.models(space).get(fingerprint)
+            if entry is None:
+                raise BundleError("This model is not shared.")
+            self.ledger.share_model(space, entry["model"], fingerprint, False, actor)
+
+    def _models(self):
+        from ..neural_network.checkpoint import ModelStore
+        return ModelStore(self.store.root)
+
+    def _model_file(self, fingerprint: str):
+        path = self.store.root / "Models" / "shared" / f"{fingerprint}.model"
+        return path if path.exists() else None
+
+    def _take_models(self, peer: Peer, space: str) -> None:
+        for fingerprint, entry in self.ledger.models(space).items():
+            if self._model_file(fingerprint) or fingerprint in self._refused:
+                continue
+            from ..neural_network import package
+            if self.ledger.owner(space) == self.ledger.me:
+                # Backups hold versions, not packages. So after a restore, it is made again.
+                try:
+                    same = package.pack(self._models(), entry["model"]) == fingerprint
+                except ModelError:
+                    same = False
+                if not same:
+                    self._refused[fingerprint] = "This model has changed. Stop sharing it."
+                continue
+            self.store.check_space(package.LARGEST)
+            with self.store.staged_file() as staged:
+                try:
+                    peer.fetch("/v1/model", {"space": space, "sha256": fingerprint}, staged,
+                               package.LARGEST)
+                except BundleError:
+                    continue  # this member does not have it yet
+                try:
+                    package.install(self._models(), staged, fingerprint)
+                except ModelError as error:
+                    if staged.exists() and _is(staged, fingerprint):
+                        self._refused[fingerprint] = str(error)  # the same file would fail again
+                    raise BundleError(str(error)) from error
 
     def leave(self, space: str) -> None:
         with self._round:  # not while a round is taking in this space
@@ -292,6 +352,7 @@ class Sharing:
                 except BundleError:
                     continue  # this member does not have it yet; another one may
                 self.store.receive(entry, staged)
+        self._take_models(peer, space)
         if split:
             raise BundleError(SPLIT)
 
@@ -380,6 +441,11 @@ class Sharing:
             temporary = self.settings_path.with_suffix(".tmp")
             temporary.write_text(json.dumps({"on": on, "peers": peers}), "utf-8")
             replace(temporary, self.settings_path)
+
+
+def _is(path, fingerprint: str) -> bool:
+    with open(path, "rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest() == fingerprint
 
 
 def own_addresses() -> list[str]:

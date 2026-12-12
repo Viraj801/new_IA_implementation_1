@@ -51,6 +51,12 @@ New and changed files then arrive by themselves, normally within a minute. A **r
 
 The list of words that mean the same is not shared.
 
+### Share a model
+
+The owner of a space can give a finished model to its members: open **Sharing**, choose the model under the space, and press **Share this model**. A member then opens **Model** and presses **Use this**. Nothing changes until they do. Ask a few questions you know the answer to. If the answers are worse, press **Go back to this** beside the earlier model.
+
+**Stop sharing** means that nobody new receives it. Members who already have it keep it.
+
 ## Back up
 
 1. Open **Backup** and choose a folder on **another disk**. An external disk that you unplug is safest.
@@ -94,6 +100,7 @@ On a new PC, run `setup.ps1` and `setup-database.ps1` first. The restore then as
 | I don't have this information in my approved knowledge base | Check the knowledge space, and that the file is approved and turned on |
 | This bundle was changed outside VThink.SI | Delete it and teach the file again, or restore a backup |
 | The signed history of your knowledge does not match | Restore a backup. If you have none, stop VThink.SI and run `.\.venv\Scripts\python.exe -m AIEngine.ledger accept`. It turns all knowledge off. Check each file, then turn it on again |
+| The shared model cannot be used | The file is damaged or made for another version of VThink.SI. Update VThink.SI on both PCs. Your present model is not affected |
 | The other PC was not found | Both PCs need the same Wi-Fi, set to Private, with sharing on and `allow-sharing.ps1` run once. Phone hotspots often keep devices apart: type the address, or use a normal router |
 | This PC was restored from a backup and may be behind | Turn on sharing and wait until another member's PC is on |
 | One PC of this space has two different histories | Its newest changes are ignored. The member leaves the space and is invited again. If it is the owner's PC, ask for help before changing anything |

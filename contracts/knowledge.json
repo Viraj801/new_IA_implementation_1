@@ -1126,6 +1126,14 @@
           "role": {
             "type": "string",
             "title": "Role"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared"
           }
         },
         "type": "object",
@@ -1138,7 +1146,7 @@
           "space"
         ],
         "title": "HistoryEntry",
-        "description": "A change to a bundle has title, version and active. A change of member has name and role."
+        "description": "A change to a bundle has title, version and active. A change of member has name and role.\nA shared model has model and shared."
       },
       "Passage": {
         "properties": {

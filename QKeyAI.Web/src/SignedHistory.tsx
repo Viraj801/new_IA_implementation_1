@@ -47,6 +47,9 @@ export function SignedHistory({ changes }: { changes: unknown }) {
                 <div>
                   {entry.action === 'member'
                     ? <span>Member <strong>{entry.name}</strong>: {ROLES[entry.role!]}</span>
+                    : entry.action === 'model'
+                    ? <span>{entry.shared ? 'Shared' : 'Stopped sharing'} the model{' '}
+                      <strong>{entry.model}</strong></span>
                     : <span>{ACTIONS[entry.action] ?? (entry.active ? 'Turned on' : 'Turned off')}
                       {' '}<strong>{entry.title}</strong>, version {entry.version}</span>}
                   <small>{new Date(entry.timeUtc).toLocaleString()} · {entry.space} ·{' '}

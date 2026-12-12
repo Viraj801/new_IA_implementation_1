@@ -8,7 +8,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from ..conversations import ConversationStore
-from . import PROBLEMS, Problem
+from . import DONE, PROBLEMS, Done, Problem
 
 
 class AskRequest(BaseModel):
@@ -58,6 +58,18 @@ class NotReady(Problem):
     code: str
 
 
+class Model(TypedDict):
+    version: str
+    active: bool
+    previous: bool   # the one that "go back" returns to
+    finished: bool   # false for an early version of a running training
+    received: bool   # came from another PC
+
+
+class ModelRequest(BaseModel):
+    version: str = Field(max_length=60)
+
+
 class Bot:
     """Loads the active model when first needed, and again when it changes."""
     def __init__(self, root: Path, search):
@@ -65,11 +77,14 @@ class Bot:
         self._answerer = None
         self._lock = threading.Lock()
 
+    def models(self):
+        from ..neural_network.checkpoint import ModelStore
+        return ModelStore(self.root)
+
     def answerer(self):
         from ..inference.answer import Answerer  # PyTorch takes seconds to load
-        from ..neural_network.checkpoint import ModelStore
         with self._lock:
-            models = ModelStore(self.root)
+            models = self.models()
             version = models.active()["version"]
             if self._answerer is None or self._answerer.checkpoint.version != version:
                 self._answerer = Answerer(self.search, models.load(version))
@@ -98,6 +113,20 @@ def routes(conversations: ConversationStore, bot: Bot,
     @router.get("/history")
     def history(space: str, userId: int) -> list[HistoryItem]:
         return conversations.history(userId, space)
+
+    @router.get("/models")
+    def models() -> list[Model]:
+        store = bot.models()
+        active = store.active() if store.active_path.exists() else {}
+        return [{"version": version, "active": version == active.get("version"),
+                 "previous": version == active.get("previous"),
+                 "finished": not info.get("preview"), "received": "package" in info}
+                for version, info in store.describe().items() if info.get("purpose") == "answers"]
+
+    @router.post("/models/activate")
+    def activate(request: ModelRequest) -> Done:
+        bot.models().use_for_answers(request.version)
+        return DONE
 
     @router.get("/knowledge/spaces/{space}/unanswered")
     def unanswered(space: str) -> list[Unanswered]:

@@ -75,7 +75,7 @@ Search shows matching passages. `ask` in place of `search` gives an answer from 
 
 ## Share with other PCs
 
-Invited people on the same Wi-Fi can use the same approved knowledge. See the [guide](Documentation/GUIDE.md).
+Invited people on the same Wi-Fi can use the same approved knowledge and finished models. See the [guide](Documentation/GUIDE.md).
 
 ## Back up and restore
 

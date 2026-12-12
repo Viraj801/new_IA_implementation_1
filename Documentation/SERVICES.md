@@ -65,7 +65,7 @@ The browser uses `/api/...`. The Gateway adds the user number itself, so nobody 
 | `POST /v1/ask` * | Question, space and format (`script` or `voice`) to answer and sources |
 | `GET /v1/history` * | One person's messages in one space |
 | `GET /v1/spaces/{space}/unanswered` * | Refused questions, without names |
-| `GET /v1/models`, `POST /v1/models/{version}/activate` | Choose the model version |
+| `GET /v1/models` *, `POST /v1/models/activate` * | List the model versions and choose one |
 
 Knowledge does not answer: reply 503, never guess. Voice does not answer: return the script with the reason.
 
@@ -98,7 +98,7 @@ Every service that owns data offers `GET /v1/backup-copy`: a complete copy made 
 ## 7. Network (Python, port 8660; other PCs use 8602)
 
 **Job:** share spaces with invited PCs on the same Wi-Fi. See [NETWORK.md](NETWORK.md).
-**Owns:** its settings. **Calls:** Knowledge, which keeps the bundles and the signed history.
+**Owns:** its settings and `Models/shared/`. **Calls:** Knowledge, which keeps the bundles and the signed history. It adds received models to `Models/`.
 
 | Request | Purpose |
 |---|---|
@@ -106,13 +106,14 @@ Every service that owns data offers `GET /v1/backup-copy`: a complete copy made 
 | `POST /v1/invitations` *, `POST /v1/invitations/{id}/accept` * | Invite and accept a person |
 | `POST /v1/join` *, `POST /v1/join/agree` * | Join another PC's space |
 | `PUT /v1/spaces/{space}/members/{key}` * | Change or remove a member |
+| `POST /v1/spaces/{space}/models` *, `DELETE /v1/spaces/{space}/models/{fingerprint}` * | Share a finished model, or stop |
 
 Today it runs inside the AI engine, like the other Python areas.
 
 ## Training (Python, a job)
 
 **Job:** train, test and save a model version. Runs by command, and not at all in daily use.
-**Owns:** `Models/`. It writes complete versions only. Answer loads a version after checking its checksums.
+**Owns:** `Models/`. It writes complete versions only, and so does Network for received ones. Answer loads a version after checking its checksums.
 
 ## Shared libraries
 

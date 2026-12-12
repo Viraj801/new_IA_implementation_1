@@ -1,7 +1,8 @@
 """What other PCs on the Wi-Fi may ask this one. Nothing else of VThink.SI is reachable.
 
 /v1/hello /v1/proof /v1/ask     invitations, protected by the invitation code
-/v1/heads /v1/lines /v1/bundle  only for members of the space, who sign each request
+/v1/heads /v1/lines /v1/bundle /v1/model
+                                only for members of the space, who sign each request
 """
 import ipaddress
 import json
@@ -21,8 +22,10 @@ LINES_AT_ONCE = 500
 NOT_A_MEMBER = "This PC is not, or no longer, a member of this space."
 
 
-def create_app(store: KnowledgeStore, invitations: Invitations, on_member=None) -> Starlette:
-    """on_member(key, host, port) is called for each request that a member has signed. The port
+def create_app(store: KnowledgeStore, invitations: Invitations, model_file,
+               on_member=None) -> Starlette:
+    """model_file(fingerprint) gives the file of a shared model, or None.
+    on_member(key, host, port) is called for each request that a member has signed. The port
     says where that PC can be asked, so members also find each other on networks that do not
     pass on announcements."""
     ledger = store.ledger
@@ -41,6 +44,13 @@ def create_app(store: KnowledgeStore, invitations: Invitations, on_member=None) 
         path = store.shared_file(space, str(message.get("sha256")))
         if path is None:
             raise BundleError("This PC does not have this file.")
+        return FileResponse(path, media_type="application/octet-stream")
+
+    def model(space: str, message: dict):
+        sha256 = str(message.get("sha256"))
+        path = model_file(sha256) if sha256 in ledger.models(space) else None
+        if path is None:
+            raise BundleError("This PC does not have this model.")
         return FileResponse(path, media_type="application/octet-stream")
 
     def for_members(answer):
@@ -76,7 +86,8 @@ def create_app(store: KnowledgeStore, invitations: Invitations, on_member=None) 
         Route("/v1/ask", for_invited(invitations.ask), methods=["POST"]),
         Route("/v1/heads", for_members(heads), methods=["POST"]),
         Route("/v1/lines", for_members(lines), methods=["POST"]),
-        Route("/v1/bundle", for_members(bundle), methods=["POST"])])
+        Route("/v1/bundle", for_members(bundle), methods=["POST"]),
+        Route("/v1/model", for_members(model), methods=["POST"])])
     app.add_middleware(_OnlyNear)
     return app
 

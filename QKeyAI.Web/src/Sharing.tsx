@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { api, type SharedSpace, type SharingStatus } from './api';
+import { api, type ModelVersion, type SharedSpace, type SharingStatus } from './api';
 import { Field, Message, useAction } from './ui';
 
 const ROLES: Record<string, string> = {
@@ -9,8 +9,13 @@ const ROLES: Record<string, string> = {
 export function Sharing() {
   const [status, setStatus] = useState<SharingStatus | null>(null);
   const [invitation, setInvitation] = useState<{ id: string; code: string; name: string } | null>(null);
+  const [versions, setVersions] = useState<string[]>([]);
   const { busy, run, result } = useAction();
 
+  useEffect(() => {
+    void run(async () => setVersions((await api<ModelVersion[]>('GET', '/admin/models'))
+      .filter(model => model.finished).map(model => model.version)));
+  }, [run]);
   const load = useCallback(async () => setStatus(await api<SharingStatus>('GET', '/admin/network')), []);
   useEffect(() => { void run(load); }, [load, run]);
   // Another person is waiting at another PC, so this page follows along by itself.
@@ -39,7 +44,7 @@ export function Sharing() {
       {result}
       {status.problem && <Message kind="problem">{status.problem}</Message>}
       <div className="card">
-        <p>Share approved knowledge with invited people on the same Wi-Fi. Chats, voices, recordings
+        <p>Share approved knowledge and finished models with invited people on the same Wi-Fi. Chats, voices, recordings
           and passwords are never shared.</p>
         {status.on
           ? <p className="quiet">This PC's address: {status.addresses.join(' or ') || 'not connected to a network'}</p>
@@ -84,7 +89,8 @@ export function Sharing() {
 
       <h2>Spaces</h2>
       {status.spaces.length === 0 && <p className="quiet">Teach a file first to create a space.</p>}
-      {status.spaces.map(space => <Space key={space.space} space={space} busy={busy} act={act} />)}
+      {status.spaces.map(space => <Space key={space.space} space={space}
+        versions={versions} busy={busy} act={act} />)}
     </section>
   );
 }
@@ -176,7 +182,45 @@ function Join({ status, act, busy }: { status: SharingStatus; act: Act; busy: bo
   );
 }
 
-function Space({ space, busy, act }: { space: SharedSpace; busy: boolean; act: Act }) {
+function SharedModels({ space, versions, busy, act }: {
+  space: SharedSpace; versions: string[]; busy: boolean; act: Act;
+}) {
+  const path = `/admin/network/spaces/${space.space}/models`;
+  const owner = space.role === 'owner';
+  const left = versions.filter(version => !space.models.some(item => item.model === version));
+  const [chosen, setChosen] = useState('');
+  const version = left.includes(chosen) ? chosen : left[0];
+  if (space.models.length === 0 && !(owner && version)) return null;
+  return (
+    <>
+      <h3>Models</h3>
+      <ul className="list">
+        {space.models.map(item => (
+          <li key={item.sha256}>
+            <div><strong>{item.model}</strong>
+              <small>{item.problem ?? (owner ? 'Shared with the members'
+                : item.here ? 'Received. Open Model to use it' : 'Not yet received')}</small></div>
+            {owner && <div className="actions">
+              <button disabled={busy} onClick={() => act(() => api('DELETE', `${path}/${item.sha256}`),
+                'Stopped. Members who already have it keep it.')}>Stop sharing</button>
+            </div>}
+          </li>
+        ))}
+      </ul>
+      {owner && version && <div className="row">
+        <select aria-label="Model to share" value={version} onChange={e => setChosen(e.target.value)}>
+          {left.map(item => <option key={item}>{item}</option>)}
+        </select>
+        <button disabled={busy} onClick={() => act(() => api('POST', path, { version }),
+          'Shared. Each member decides about using it.')}>Share this model</button>
+      </div>}
+    </>
+  );
+}
+
+function Space({ space, versions, busy, act }: {
+  space: SharedSpace; versions: string[]; busy: boolean; act: Act;
+}) {
   const path = `/admin/network/spaces/${space.space}`;
   const others = space.members.filter(member => member.role !== 'owner');
   const change = (key: string, role: string) =>
@@ -215,6 +259,7 @@ function Space({ space, busy, act }: { space: SharedSpace; busy: boolean; act: A
             </li>
           ))}
         </ul>
+        <SharedModels space={space} versions={versions} busy={busy} act={act} />
       </>}
     </div>
   );

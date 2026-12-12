@@ -34,6 +34,7 @@ START = "0" * 64
 BACKUP_NOTE = "trust.json"  # exists only inside a backup
 KEY = re.compile(r"[0-9a-f]{64}")
 ROLES = ("publisher", "reader", "removed")
+BY_OWNER = ("member", "model")  # actions that only the owner may sign
 LARGEST = 2 ** 53  # larger numbers are not exact in every language
 BROKEN = ("The signed history of your knowledge does not match, so no knowledge is used. Restore "
           "a backup, or run: python -m AIEngine.ledger accept")
@@ -98,7 +99,7 @@ class Ledger:
         """The newest signed entry of every bundle in a space, with the key that signed it."""
         newest = {}
         for (counter, key), entry in self._refresh().entries:
-            if entry["space"] == space and entry["action"] != "member":
+            if entry["space"] == space and entry["action"] not in BY_OWNER:
                 known = newest.get(entry["bundleId"])
                 if known is None or (counter, key) > known[0]:
                     newest[entry["bundleId"]] = (counter, key), entry
@@ -140,19 +141,36 @@ class Ledger:
                               "sharing, and wait until it has met another PC of this space.")
 
     def set_member(self, space: str, key: str, name: str, role: str, actor: str) -> None:
-        view = self._refresh()
-        if view.problem:
-            raise BundleError(BROKEN)
-        if self.owner(space) != self.me:
-            raise BundleError("Only the owner of this space can change its members.")
-        if not self.lines(space):
-            raise BundleError(f"There is no knowledge space named {space}.")
-        self.require_publisher(space)
+        view = self._require_owner(space)
         if key in view.trust["signers"] or not KEY.fullmatch(key) or role not in ROLES:
             raise BundleError("This member cannot be added.")
         self._append(space, {"action": "member", "actor": actor, "space": space, "member": key,
                              "name": name, "role": role,
                              "seen": len(view.chains.get((space, key), []))})
+
+    def models(self, space: str) -> dict[str, dict]:
+        """Models the owner shares in a space now: {fingerprint: entry}."""
+        newest = {}
+        for place, entry in sorted(self._refresh().entries, key=lambda item: item[0]):
+            if entry["space"] == space and entry["action"] == "model":
+                newest[entry["sha256"]] = {**entry, "key": place[1]}
+        return {sha256: entry for sha256, entry in newest.items() if entry["shared"]}
+
+    def share_model(self, space: str, model: str, sha256: str, shared: bool, actor: str) -> None:
+        self._require_owner(space)
+        self._append(space, {"action": "model", "actor": actor, "space": space, "model": model,
+                             "sha256": sha256, "shared": shared})
+
+    def _require_owner(self, space: str) -> "_View":
+        view = self._refresh()
+        if view.problem:
+            raise BundleError(BROKEN)
+        if self.owner(space) != self.me:
+            raise BundleError("Only the owner of this space can do this.")
+        if not self.lines(space):
+            raise BundleError(f"There is no knowledge space named {space}.")
+        self.require_publisher(space)  # also refuses while a restored history is behind
+        return view
 
     def lines(self, space: str) -> dict[str, list[str]]:
         """All chains of one space, to give to a new member: {key: lines}."""
@@ -423,7 +441,7 @@ class _View:
             space for space, members in self.members.items()
             if any(member["role"] != "removed" for member in members.values()))}
         for _, entry in sorted(self.entries, key=lambda item: item[0]):
-            if entry["action"] == "member":
+            if entry["action"] in BY_OWNER:
                 continue
             self.state[entry["space"], entry["bundleId"]] = entry
             if entry["sha256"]:
@@ -458,7 +476,7 @@ class _Space:
         self.entries = [
             (place, entry) for place, entry in placed
             if any(first <= entry["number"] <= last for first, last in allowed.get(place[1], []))
-            and (entry["action"] != "member" or place[1] in owners)]
+            and (entry["action"] not in BY_OWNER or place[1] in owners)]
 
 
 def _node_key() -> Ed25519PrivateKey:
@@ -491,7 +509,11 @@ def _has_right_fields(entry: dict) -> bool:
 
     common = {"action", "actor", "space", "number", "counter", "timeUtc", "previous"}
     texts = ["action", "actor", "timeUtc"]
-    if entry["action"] == "member":
+    if entry["action"] == "model":
+        own = {"model", "sha256", "shared"}
+        right = KEY.fullmatch(entry["sha256"]) and type(entry["shared"]) is bool
+        texts.append("model")
+    elif entry["action"] == "member":
         own = {"member", "name", "role", "seen"}
         right = KEY.fullmatch(entry["member"]) and entry["role"] in ROLES and number("seen", 0)
         texts.append("name")

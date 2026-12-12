@@ -333,6 +333,147 @@
         }
       }
     },
+    "/network/spaces/{space}/models": {
+      "post": {
+        "tags": [
+          "network"
+        ],
+        "summary": "Share Model",
+        "operationId": "share_model_network_spaces__space__models_post",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Space"
+            }
+          },
+          {
+            "name": "X-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/network/spaces/{space}/models/{sha256}": {
+      "delete": {
+        "tags": [
+          "network"
+        ],
+        "summary": "Stop Model",
+        "operationId": "stop_model_network_spaces__space__models__sha256__delete",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Space"
+            }
+          },
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sha256"
+            }
+          },
+          {
+            "name": "X-Actor",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Actor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/network/spaces/{space}": {
       "delete": {
         "tags": [
@@ -706,6 +847,20 @@
         ],
         "title": "Member"
       },
+      "ModelRequest": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "ModelRequest"
+      },
       "Problem": {
         "properties": {
           "error": {
@@ -738,6 +893,41 @@
         ],
         "title": "RoleRequest"
       },
+      "SharedModel": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "here": {
+            "type": "boolean",
+            "title": "Here"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "sha256",
+          "here",
+          "problem"
+        ],
+        "title": "SharedModel"
+      },
       "Space": {
         "properties": {
           "space": {
@@ -761,6 +951,13 @@
             },
             "type": "array",
             "title": "Members"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/SharedModel"
+            },
+            "type": "array",
+            "title": "Models"
           },
           "lastTime": {
             "anyOf": [
@@ -790,6 +987,7 @@
           "space",
           "role",
           "members",
+          "models",
           "lastTime",
           "problem"
         ],

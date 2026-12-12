@@ -48,9 +48,17 @@ Each PC writes only its own chain in each space. Entries carry a counter, so all
 - PCs announce themselves on the Wi-Fi. This shows others on that Wi-Fi that VThink.SI runs here, but nothing more. If a router does not pass on announcements, the owner's address can be typed.
 - After restoring a backup, a shared space can be read but not changed until the PC has met another member. Otherwise one PC would have two different histories.
 - A received bundle is used only after its signature, history, checksums and the publisher's permission are all correct.
-- A received model is only data and never a program. An administrator must still activate it.
 
-### 5. Removing a member
+### 5. Sharing models
+- Only the owner of a space can share a finished model in it. The signed history holds its fingerprint, so a member who passes it on cannot change it.
+- A model is one file with exactly four parts: description, numbers, tokenizer and decision settings. It contains no training text and no notes about how it was made.
+- It is only data and never a program. Before it is kept, names, sizes, shapes and values are checked, and it must calculate one small question. A file that fails is refused and not fetched again until the program restarts.
+- It never replaces a model of this PC. With the same name, it gets a longer name.
+- It is never used by itself. An administrator chooses it on the **Model** page and can go back.
+- The checks stop harmful files, not bad answers. A model can still be poor, so test it with questions you know the answer to.
+- Anyone who has the model can copy it. A model may remember pieces of its training text, so do not share one that was trained on private text.
+
+### 6. Removing a member
 Every member refuses requests from the removed PC as soon as it has heard of the removal. Until then, a member that was offline could still pass on what it has. They may keep what they already had. No system can take back a copy from another person's PC.
 
 ## What it protects against
@@ -60,6 +68,7 @@ Every member refuses requests from the removed PC as soon as it has heard of the
 | A PC or disk fails | Other members hold copies of shared knowledge. Chats and voices still need a backup |
 | Someone changes a file or the history | Signatures and links. The file is no longer used |
 | A stranger on the Wi-Fi listens or joins | Encryption, invitation codes and known keys |
+| A harmful model file | Only the owner can share one, and every part is checked before it is kept |
 | A false bundle from a member without permission | The publisher's permission is checked by every PC |
 
 It does **not** protect against a program running in your own Windows account, a member who copies text on purpose, or an administrator who approves a wrong file. A signature proves which PC approved a file, not that the file is true.

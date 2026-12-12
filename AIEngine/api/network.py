@@ -20,11 +20,19 @@ class Member(TypedDict):
     online: bool
 
 
+class SharedModel(TypedDict):
+    model: str
+    sha256: str
+    here: bool
+    problem: str | None
+
+
 class Space(TypedDict):
     """role is null when the owner removed this PC."""
     space: str
     role: str | None
     members: list[Member]
+    models: list[SharedModel]
     lastTime: str | None
     problem: str | None
 
@@ -81,6 +89,10 @@ class RoleRequest(BaseModel):
     role: Literal["publisher", "reader", "removed"]
 
 
+class ModelRequest(BaseModel):
+    version: str = Field(max_length=60)
+
+
 def routes(sharing: Sharing) -> APIRouter:
     router = APIRouter(prefix="/network", tags=["network"], responses=PROBLEMS)
 
@@ -110,6 +122,16 @@ def routes(sharing: Sharing) -> APIRouter:
     @router.put("/spaces/{space}/members/{key}")
     def change_member(space: str, key: str, request: RoleRequest, x_actor: Actor) -> Done:
         sharing.change_member(space, key, request.role, x_actor)
+        return DONE
+
+    @router.post("/spaces/{space}/models")
+    def share_model(space: str, request: ModelRequest, x_actor: Actor) -> Done:
+        sharing.share_model(space, request.version, x_actor)
+        return DONE
+
+    @router.delete("/spaces/{space}/models/{sha256}")
+    def stop_model(space: str, sha256: str, x_actor: Actor) -> Done:
+        sharing.stop_model(space, sha256, x_actor)
         return DONE
 
     @router.delete("/spaces/{space}")

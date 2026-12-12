@@ -4,6 +4,7 @@ import { Account } from './Account';
 import { Backup } from './Backup';
 import { Chat } from './Chat';
 import { Knowledge } from './Knowledge';
+import { Models } from './Models';
 import { People } from './People';
 import { Unanswered } from './Unanswered';
 import { Sharing } from './Sharing';
@@ -11,7 +12,7 @@ import { SignIn } from './SignIn';
 import { Message } from './ui';
 import { Voice } from './Voice';
 
-type Page = 'ask' | 'knowledge' | 'unanswered' | 'people' | 'voice' | 'sharing' | 'backup' | 'account';
+type Page = 'ask' | 'knowledge' | 'unanswered' | 'people' | 'voice' | 'model' | 'sharing' | 'backup' | 'account';
 
 export function App() {
   const [me, setMe] = useState<Me | null>(null);
@@ -59,7 +60,7 @@ export function App() {
   const pages: [Page, string][] = [['ask', 'Ask']];
   if (me.isAdmin) pages.push(['knowledge', 'Knowledge'], ['unanswered', 'Unanswered'], ['people', 'People']);
   pages.push(['voice', 'Teach voice']);
-  if (me.isAdmin) pages.push(['sharing', 'Sharing'], ['backup', 'Backup']);
+  if (me.isAdmin) pages.push(['model', 'Model'], ['sharing', 'Sharing'], ['backup', 'Backup']);
   pages.push(['account', 'Account']);
 
   return (
@@ -81,6 +82,7 @@ export function App() {
         {page === 'unanswered' && <Unanswered spaces={me.spaces} />}
         {page === 'people' && <People me={me} />}
         {page === 'voice' && <Voice me={me} />}
+        {page === 'model' && <Models />}
         {page === 'sharing' && <Sharing />}
         {page === 'backup' && <Backup />}
         {page === 'account' && <Account me={me} onSignedOut={signedOut} />}

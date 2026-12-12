@@ -25,9 +25,7 @@ def main() -> int:
             for version in store.versions():
                 print(f"{version}{'  (active)' if version == active else ''}")
         elif args.command == "activate":
-            if store.load(args.version).info.get("purpose") != "answers":
-                raise ModelError("This version only learned language and cannot answer.")
-            store.activate(args.version)
+            store.use_for_answers(args.version)
             print(f"Active: {args.version}")
         elif args.command == "rollback":
             print(f"Active: {store.rollback()}")

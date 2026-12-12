@@ -131,6 +131,92 @@
         }
       }
     },
+    "/models": {
+      "get": {
+        "tags": [
+          "answer"
+        ],
+        "summary": "Models",
+        "operationId": "models_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Model"
+                  },
+                  "type": "array",
+                  "title": "Response Models Models Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/models/activate": {
+      "post": {
+        "tags": [
+          "answer"
+        ],
+        "summary": "Activate",
+        "operationId": "activate_models_activate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/knowledge/spaces/{space}/unanswered": {
       "get": {
         "tags": [
@@ -258,6 +344,19 @@
         ],
         "title": "AskRequest"
       },
+      "Done": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "Done"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -314,6 +413,53 @@
           "question"
         ],
         "title": "HistoryItem"
+      },
+      "Model": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "previous": {
+            "type": "boolean",
+            "title": "Previous"
+          },
+          "finished": {
+            "type": "boolean",
+            "title": "Finished"
+          },
+          "received": {
+            "type": "boolean",
+            "title": "Received"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "active",
+          "previous",
+          "finished",
+          "received"
+        ],
+        "title": "Model"
+      },
+      "ModelRequest": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "ModelRequest"
       },
       "NotReady": {
         "properties": {

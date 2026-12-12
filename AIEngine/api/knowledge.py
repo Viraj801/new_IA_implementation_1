@@ -77,7 +77,8 @@ class Draft(TypedDict):
 
 
 class HistoryEntry(TypedDict):
-    """A change to a bundle has title, version and active. A change of member has name and role."""
+    """A change to a bundle has title, version and active. A change of member has name and role.
+    A shared model has model and shared."""
     key: str
     number: int
     timeUtc: str
@@ -89,6 +90,8 @@ class HistoryEntry(TypedDict):
     active: NotRequired[bool]
     name: NotRequired[str]
     role: NotRequired[str]
+    model: NotRequired[str]
+    shared: NotRequired[bool]
 
 
 class SignedHistory(TypedDict):

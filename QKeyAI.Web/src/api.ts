@@ -72,6 +72,10 @@ export interface SharedSpace {
   space: string; role: 'owner' | 'publisher' | 'reader' | null;
   lastTime: string | null; problem: string | null;
   members: { key: string; name: string; role: string; me: boolean; online: boolean }[];
+  models: { model: string; sha256: string; here: boolean; problem: string | null }[];
+}
+export interface ModelVersion {
+  version: string; active: boolean; previous: boolean; finished: boolean; received: boolean;
 }
 export interface SharingStatus {
   on: boolean; problem: string | null; key: string; addresses: string[]; spaces: SharedSpace[];
@@ -86,6 +90,7 @@ export interface SignedHistory {
   entries: {
     key: string; number: number; timeUtc: string; action: string; actor: string; space: string;
     title?: string; version?: number; active?: boolean; name?: string; role?: string;
+    model?: string; shared?: boolean;
   }[];
 }
 export interface DraftSummary {

@@ -282,6 +282,9 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
         Assert.Equal(HttpStatusCode.OK, await Status(admin.PutAsJsonAsync(
             "/api/admin/network/sharing", new { on = true })));
         Assert.Equal("/network/sharing", api.EngineCalls.Last().Path);
+        Assert.Equal(HttpStatusCode.OK, await Status(admin.PostAsJsonAsync(
+            "/api/admin/models/activate", new { version = "qkey-0.1" })));
+        Assert.Equal("/models/activate", api.EngineCalls.Last().Path);
         Assert.Equal(HttpStatusCode.NotFound, await Status(admin.PostAsync(
             "/api/admin/network/%2e%2e/ask", null)));
         var crash = await admin.GetAsync("/api/admin/knowledge/crash");
