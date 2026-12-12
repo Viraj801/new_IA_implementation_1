@@ -90,7 +90,8 @@ def main() -> None:
     if not key:
         sys.exit("Start VThink.SI with scripts\\start.ps1.")
     app = create_app(data_root(), key)
-    app.state.sharing.resume()
+    # Windows needs a few seconds to say which network this is. The website does not wait for it.
+    threading.Thread(target=app.state.sharing.resume, daemon=True).start()
     uvicorn.run(app, host="127.0.0.1",
                 port=int(os.environ.get("QKEYAI_ENGINE_PORT", PORT)), log_level="warning")
 

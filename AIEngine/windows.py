@@ -1,6 +1,8 @@
-"""What only Windows can do: protect small secrets, and replace files that are being read."""
+"""What only Windows can do: protect small secrets, replace files that are being read, and say
+whether the present network is trusted."""
 import ctypes
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -36,6 +38,22 @@ def read(path: Path) -> bytes:
         except PermissionError:
             time.sleep(0.02)
     return path.read_bytes()
+
+
+def on_public_network() -> bool:
+    """True when every present connection is set to Public, as in a cafe. If Windows does not
+    say, the answer is False, and the firewall rules of allow-sharing.ps1 still protect."""
+    if sys.platform != "win32":
+        return False
+    try:
+        found = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+             "Get-NetConnectionProfile | ForEach-Object { [int]$_.NetworkCategory }"],
+            capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW).stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return bool(found) and all(category == "0" for category in found)
 
 
 def protect(data: bytes) -> bytes:

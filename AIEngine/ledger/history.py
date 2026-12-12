@@ -36,6 +36,8 @@ KEY = re.compile(r"[0-9a-f]{64}")
 ROLES = ("publisher", "reader", "removed")
 BY_OWNER = ("member", "model")  # actions that only the owner may sign
 LARGEST = 2 ** 53  # larger numbers are not exact in every language
+JUMP = 1_000_000  # each change counts one up, so a much larger step is an attack
+MOST_LINES = 100_000  # of one publisher in one space
 BROKEN = ("The signed history of your knowledge does not match, so no knowledge is used. Restore "
           "a backup, or run: python -m AIEngine.ledger accept")
 CHANGED = ("This bundle was changed outside VThink.SI, so it is not used. Delete it and teach "
@@ -182,6 +184,18 @@ class Ledger:
         return {key: [len(lines), _link(lines[-1])]
                 for (name, key), lines in self._refresh().chains.items() if name == space}
 
+    def wanted(self, space: str, key: str) -> int:
+        """How many lines of a PC can count. Others are not taken, or they could fill the disk."""
+        return self._refresh().known.get(space, {}).get(key, 0)
+
+    def proves_split(self, space: str, key: str, number: int, line: str) -> bool:
+        """Is this a correctly signed line that cannot belong to the chain we have?"""
+        old, data = self._refresh().chains.get((space, key), []), line.encode("utf-8", "replace")
+        link = _previous(data)
+        return 1 <= number <= len(old) + 1 and isinstance(link, str) \
+            and _line_is_valid(data, space, key, number, link) \
+            and (link != _link(old[-1]) if number > len(old) > 0 else data != old[number - 1])
+
     def take(self, space: str, key: str, new: list[str]) -> None:
         """Add lines that another PC has and this one does not. They follow our newest line."""
         view = self._refresh()
@@ -190,10 +204,13 @@ class Ledger:
         if not SPACE_ID.fullmatch(space) or key not in view.known.get(space, ()):
             raise BundleError("The other PC sent history from an unknown PC.")
         old = view.chains.get((space, key), [])
-        added = [line.encode("utf-8", "replace") for line in new]
-        if added and old and _previous(added[0]) not in (None, _link(old[-1])):
+        added = [line.encode("utf-8", "replace")
+                 for line in new[:max(0, self.wanted(space, key) - len(old))]]
+        if added and old and self.proves_split(space, key, len(old) + 1, new[0]):
             raise BundleError(SPLIT)
-        if not added or _first_wrong(old + added, space, key, old):
+        if not added or _first_wrong(old + added, space, key, old) or _jumps(
+                added, [place[0] for place, entry in view.entries if entry["space"] == space],
+                in_order=True):
             raise BundleError("The other PC sent history that is not correct.")
         self._extend(space, key, old, added)
 
@@ -247,6 +264,8 @@ class Ledger:
                 raise BundleError(SPLIT)
             chains[space, key] = max(new, old, key=len)
         found = _Space(space, chains, [owner])
+        if _jumps([line for lines in chains.values() for line in lines]):
+            raise wrong
         if found.unknown or found.members.get(self.me, {}).get("role") not in ROLES[:2]:
             raise wrong
         # The owner is remembered first. If the PC stops here, joining can simply be repeated.
@@ -382,7 +401,15 @@ class Ledger:
         entry = {**change, "number": len(lines) + 1, "counter": counter,
                  "timeUtc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                  "previous": _link(lines[-1]) if lines else START}
-        line = _text({"entry": entry, "signature": self._key.sign(LINE + _text(entry)).hex()})
+        if len(lines) >= MOST_LINES and self.owner(space) != self.me:
+            raise BundleError("This PC has made too many changes in this space.")
+        try:
+            line = _text({"entry": entry, "signature": self._key.sign(LINE + _text(entry)).hex()})
+        except UnicodeEncodeError as error:
+            raise BundleError("This change cannot be signed. Check its title.") from error
+        # One wrong line would make the whole history useless, so our own are checked as well.
+        if not _line_is_valid(line, space, self.me, entry["number"], entry["previous"]):
+            raise BundleError("This change cannot be signed. Check its title.")
         self._extend(space, self.me, lines, [line])
 
     def _extend(self, space: str, key: str, old: list[bytes], new: list[bytes]) -> None:
@@ -426,7 +453,7 @@ class _View:
     def __init__(self, me: str, trust: dict, chains: dict, problem: str | None):
         self.trust, self.chains, self.problem = trust, chains, problem
         self.members: dict[str, dict] = {}
-        self.known: dict[str, set[str]] = {}  # whose lines are expected in each space
+        self.known: dict[str, dict[str, int]] = {}  # how many lines of each PC can count
         self.entries: list[tuple[tuple[int, str], dict]] = []
         self.state: dict[tuple[str, str], dict] = {}
         self.files: dict[tuple[str, str, int], str] = {}
@@ -471,8 +498,10 @@ class _Space:
                 periods[-1] = (periods[-1][0], entry["seen"])
             if entry["role"] == "publisher":
                 periods.append((entry["seen"] + 1, LARGEST))
-        self.known = set(allowed)
-        self.unknown = set(lines) - self.known
+        self.known = {key: LARGEST if key in owners else
+                      min(MOST_LINES, periods[-1][1] if periods else 0)
+                      for key, periods in allowed.items()}
+        self.unknown = set(lines) - set(self.known)
         self.entries = [
             (place, entry) for place, entry in placed
             if any(first <= entry["number"] <= last for first, last in allowed.get(place[1], []))
@@ -533,6 +562,16 @@ def _previous(line: bytes) -> str | None:
         return json.loads(line)["entry"]["previous"]
     except (ValueError, KeyError, TypeError, RecursionError):
         return None
+
+
+def _jumps(lines: list[bytes], known: list[int] = (), in_order: bool = False) -> bool:
+    """Does a counter run far ahead? Nobody could sign a newer change after the largest one."""
+    highest, found = max(known, default=0), [json.loads(line)["entry"]["counter"] for line in lines]
+    for counter in found if in_order else sorted(found):
+        if counter > highest + JUMP:
+            return True
+        highest = max(highest, counter)
+    return False
 
 
 def _first_wrong(lines: list[bytes], space: str, key: str,

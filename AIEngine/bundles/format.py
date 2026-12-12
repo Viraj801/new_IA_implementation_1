@@ -19,9 +19,11 @@ FORMAT_VERSION = 1
 MANIFEST, METADATA, CHECKSUMS = "manifest.json", "metadata.json", "checksums.sha256"
 STATUSES = ("pending", "processed", "failed")
 CHUNK = 1024 * 1024
+LONGEST_TITLE = 1000
 
 BUNDLE_ID = re.compile(r"bundle_[a-z0-9_-]{1,56}")
-SPACE_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,40}")
+# Each space has a folder, and Windows keeps a few names for itself.
+SPACE_ID = re.compile(r"(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])$)[a-z0-9][a-z0-9_-]{0,40}")
 DOCUMENT_ID = re.compile(r"document_[0-9]{3,6}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 MEMBER = re.compile(r"(original|extracted|assets)/[A-Za-z0-9_-]+(\.[A-Za-z0-9]{1,10})?")
@@ -186,18 +188,32 @@ def _check_archive(archive: zipfile.ZipFile, limits: Limits) -> BundleInfo:
     manifest = _read_json(archive, MANIFEST, limits)
     metadata = _read_json(archive, METADATA, limits)
     _check_manifest(manifest, expected, names)
-    if not isinstance(metadata.get("title"), str):
-        raise BundleError("The bundle title is missing.")
+    if not _is_text(metadata.get("title")) or len(metadata["title"]) > LONGEST_TITLE:
+        raise BundleError(f"The bundle needs a title of at most {LONGEST_TITLE} characters.")
     for document in manifest["documents"]:
         if "extractedAs" in document:
             extracted = _read_json(archive, document["extractedAs"], limits)
             passages = extracted.get("passages")
             if extracted.get("documentId") != document["documentId"] \
                     or not isinstance(passages, list) \
-                    or not all(isinstance(p, dict) and isinstance(p.get("text"), str)
-                               for p in passages):
+                    or not all(_is_passage(passage) for passage in passages):
                 raise BundleError(f"Extracted text is invalid: {document['extractedAs']}")
     return BundleInfo(manifest, metadata)
+
+
+def _is_passage(value) -> bool:
+    """Wrong details would make every search that finds this passage fail."""
+    return isinstance(value, dict) and _is_text(value.get("text")) \
+        and all(_is_text(value[name]) for name in ("heading", "sheet") if name in value) \
+        and all(type(value[name]) is int for name in ("page", "slide", "row") if name in value)
+
+
+def _is_text(value) -> bool:
+    """JSON can hold half characters, which can be neither saved nor signed."""
+    try:
+        return isinstance(value, str) and value.encode() is not None
+    except UnicodeEncodeError:
+        return False
 
 
 def _check_manifest(manifest: dict, checksums: dict, names: set) -> None:
@@ -227,7 +243,7 @@ def _check_manifest(manifest: dict, checksums: dict, names: set) -> None:
             raise BundleError(f"Document ID is used twice: {document_id}")
         seen.add(document_id)
         file_name = document.get("fileName")
-        if not isinstance(file_name, str) or not file_name \
+        if not _is_text(file_name) or not file_name \
                 or re.search(r'[\x00-\x1f/\\:]', file_name):
             raise BundleError(f"Invalid document file name: {file_name!r}")
         extension = os.path.splitext(file_name)[1].lower()

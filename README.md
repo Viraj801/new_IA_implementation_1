@@ -7,6 +7,7 @@ A local AI bot that answers only from files an administrator has approved, using
 - [Architecture](Documentation/ARCHITECTURE.md)
 - [Services](Documentation/SERVICES.md)
 - [Private shared network](Documentation/NETWORK.md)
+- [Security review](Documentation/SECURITY_REVIEW.md) and [test with real people](Documentation/PEOPLE_TEST.md)
 - [Working as a team](Documentation/TEAM.md)
 - [Workflows](Documentation/WORKFLOWS.md)
 - [Command log and build status](Documentation/COMMAND_LOG.md)

@@ -228,9 +228,12 @@ class KnowledgeStore:
 
     def shared_file(self, space_id: str, sha256: str) -> Path | None:
         """The file another member asks for, if this PC has exactly this one."""
+        catalog = self._catalog()
         for (space, bundle_id, version), signed in self.ledger.signed_files().items():
             path = self._path(bundle_id, version)
+            # A publisher may sign any name, also that of a file in another space of this PC.
             if (space, signed) == (space_id, sha256) \
+                    and catalog.get(bundle_id, {}).get("spaceId") == space_id \
                     and self.ledger.file_is_signed(space, bundle_id, version, path):
                 return path
         return None

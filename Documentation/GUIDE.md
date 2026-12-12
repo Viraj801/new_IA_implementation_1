@@ -39,7 +39,7 @@ Open **People**, add the person, and choose the spaces they may ask. Give them t
 Invited people on the same Wi-Fi can use the same approved knowledge. Chats, voices, recordings and passwords are never shared.
 
 Once on each PC:
-1. Run `powershell -ExecutionPolicy Bypass -File scripts\allow-sharing.ps1` and allow the change. The Wi-Fi must be set to **Private network** in Windows. Do this only at home or in your own office.
+1. Run `powershell -ExecutionPolicy Bypass -File scripts\allow-sharing.ps1` and allow the change. The Wi-Fi must be set to **Private network** in Windows. Do this only at home or in your own office. If Windows itself asks whether Python may use the network, press **Cancel**: its rule would open too much.
 2. Open **Sharing** and press **Turn on sharing**.
 
 To invite a person:
@@ -101,6 +101,7 @@ On a new PC, run `setup.ps1` and `setup-database.ps1` first. The restore then as
 | This bundle was changed outside VThink.SI | Delete it and teach the file again, or restore a backup |
 | The signed history of your knowledge does not match | Restore a backup. If you have none, stop VThink.SI and run `.\.venv\Scripts\python.exe -m AIEngine.ledger accept`. It turns all knowledge off. Check each file, then turn it on again |
 | The shared model cannot be used | The file is damaged or made for another version of VThink.SI. Update VThink.SI on both PCs. Your present model is not affected |
+| Windows treats this network as Public, so sharing stays off | At home or in your own office, set this Wi-Fi to **Private network** in Windows Settings. Never do it in a cafe, hotel or station |
 | The other PC was not found | Both PCs need the same Wi-Fi, set to Private, with sharing on and `allow-sharing.ps1` run once. Phone hotspots often keep devices apart: type the address, or use a normal router |
 | This PC was restored from a backup and may be behind | Turn on sharing and wait until another member's PC is on |
 | One PC of this space has two different histories | Its newest changes are ignored. The member leaves the space and is invited again. If it is the owner's PC, ask for help before changing anything |

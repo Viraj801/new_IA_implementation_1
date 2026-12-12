@@ -292,7 +292,9 @@ def test_correct_lines_from_a_stranger_are_refused(pcs, owner, tmp_path, monkeyp
     monkeypatch.setattr(owner.ledger, "heads", lambda space: heads)
     monkeypatch.setattr(owner.ledger, "lines", lambda space: lines)
     member.sync()
-    assert "unknown PC" in problem(member)
+    assert stranger.ledger.me not in member.ledger.lines("company")
+    with pytest.raises(BundleError, match="unknown PC"):
+        member.ledger.take("company", stranger.ledger.me, lines[stranger.ledger.me])
     assert member.ledger.problem() is None and found(member) == ["Twelve days of leave."]
 
 
@@ -442,7 +444,7 @@ def test_pcs_hear_each_other(pcs, owner):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as caller:
         def call(message):
             caller.sendto(message, ("127.0.0.1", port))
-        good = {"vthink": 1, "key": owner.ledger.me, "port": owner.port}
+        good = json.loads(owner._call("127.0.0.1"))
         for bad in (b"", b"[", b"[]", b"5", json.dumps({**good, "key": "x"}).encode(),
                     json.dumps({**good, "port": "80"}).encode(), json.dumps({"vthink": 1}).encode()):
             call(bad)

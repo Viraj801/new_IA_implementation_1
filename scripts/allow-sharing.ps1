@@ -3,6 +3,7 @@
 param([switch]$Remove, [string]$Python)
 $ErrorActionPreference = 'Stop'
 $name = 'VThink.SI sharing'
+$never = 'VThink.SI sharing: never on public networks'
 if (-not $Python) {
     # The file that really listens, not the small starter inside .venv.
     $Python = & (Join-Path (Split-Path $PSScriptRoot -Parent) '.venv\Scripts\python.exe') -c 'import sys; print(sys._base_executable)'
@@ -26,7 +27,7 @@ if (-not $identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrat
     return
 }
 
-Get-NetFirewallRule -DisplayName $name -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+Get-NetFirewallRule -DisplayName $name, $never -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 # Windows' own question makes rules for python.exe that are either too open, with every port on
 # public networks, or that block sharing. They are replaced by the narrow rules below.
 Get-NetFirewallApplicationFilter -Program $Python -ErrorAction SilentlyContinue | Get-NetFirewallRule |
@@ -35,6 +36,10 @@ if (-not $Remove) {
     # Only this program, only these two ports, only private networks, only the same network.
     $common = @{ DisplayName = $name; Direction = 'Inbound'; Action = 'Allow'; Profile = 'Private'
         Program = $Python; RemoteAddress = 'LocalSubnet' }
+    New-NetFirewallRule @common -Protocol TCP -LocalPort 8602 | Out-Null
+    New-NetFirewallRule @common -Protocol UDP -LocalPort 8603 | Out-Null
+    # A rule that blocks always wins, even if somebody later presses Allow in Windows' own question.
+    $common = @{ DisplayName = $never; Direction = 'Inbound'; Action = 'Block'; Profile = 'Public' }
     New-NetFirewallRule @common -Protocol TCP -LocalPort 8602 | Out-Null
     New-NetFirewallRule @common -Protocol UDP -LocalPort 8603 | Out-Null
 }

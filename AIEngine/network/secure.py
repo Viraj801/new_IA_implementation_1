@@ -8,8 +8,12 @@ import http.client
 import json
 import os
 import secrets
+import socket
 import ssl
 import tempfile
+import threading
+import time
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -25,6 +29,8 @@ from ..windows import key_folder
 
 CALL = b"vthink call 1\0"
 MB = 1024 * 1024
+ANSWER_SECONDS = 30  # for a whole answer, not only for each part of it
+SLOWEST = 100 * 1024  # bytes per second that a file must reach
 
 
 class PeerError(Exception):
@@ -81,7 +87,10 @@ class Peer:
         self.ledger, self.own_port = ledger, own_port
         self._http = http.client.HTTPSConnection(host, port, timeout=timeout, context=context)
         try:
-            self._http.connect()
+            plain = socket.create_connection((host, port), timeout)
+            self._http.sock = context.wrap_socket(plain, do_handshake_on_connect=False)
+            with self._in_time():
+                self._http.sock.do_handshake()
             certificate = x509.load_der_x509_certificate(self._http.sock.getpeercert(True))
             public = certificate.public_key()
         except (OSError, ValueError) as error:
@@ -95,7 +104,8 @@ class Peer:
     def ask(self, path: str, message: dict, limit: int = 20 * MB) -> dict:
         reply = self._send(path, message)
         try:
-            data = reply.read(limit + 1)
+            with self._in_time():
+                data = reply.read(limit + 1)
             if len(data) > limit:
                 raise ValueError
             answer = json.loads(data)
@@ -106,11 +116,13 @@ class Peer:
             raise PeerError("The other PC sent an answer that cannot be read.") from error
 
     def fetch(self, path: str, message: dict, target: Path, limit: int) -> None:
-        reply, size = self._send(path, message), 0
+        reply, size, started = self._send(path, message), 0, time.monotonic()
         try:
             with open(target, "wb") as output:
-                while chunk := reply.read(MB):
+                while chunk := reply.read1(MB):
                     size += len(chunk)
+                    if time.monotonic() - started > ANSWER_SECONDS + size / SLOWEST:
+                        raise PeerError("The other PC sends too slowly.")
                     if size > limit:
                         raise PeerError("The other PC sent a file that is too large.")
                     output.write(chunk)
@@ -128,17 +140,37 @@ class Peer:
     def __exit__(self, *_):
         self.close()
 
+    @contextmanager
+    def _in_time(self):
+        """Cut the connection when the whole step takes too long. The normal time limit starts
+        again with every byte, so a PC could hold us for hours by sending one at a time."""
+        line = self._http.sock
+
+        def cut():
+            try:
+                socket.socket.shutdown(line, socket.SHUT_RDWR)
+            except (OSError, AttributeError, TypeError):
+                pass  # already closed
+        timer = threading.Timer(ANSWER_SECONDS, cut)
+        timer.daemon = True
+        timer.start()
+        try:
+            yield
+        finally:
+            timer.cancel()
+
     def _send(self, path: str, message: dict) -> http.client.HTTPResponse:
         body = json.dumps(message).encode()
         try:
-            self._http.request("POST", path, body, {
-                "Content-Type": "application/json",
-                **({"X-VThink-Port": str(self.own_port)} if self.own_port else {}),
-                **sign_call(self.ledger, self.key, path, body)})
-            reply = self._http.getresponse()
-            if reply.status == 200:
-                return reply
-            problem = json.loads(reply.read(10_000)).get("error")
+            with self._in_time():
+                self._http.request("POST", path, body, {
+                    "Content-Type": "application/json",
+                    **({"X-VThink-Port": str(self.own_port)} if self.own_port else {}),
+                    **sign_call(self.ledger, self.key, path, body)})
+                reply = self._http.getresponse()
+                if reply.status == 200:
+                    return reply
+                problem = json.loads(reply.read(10_000)).get("error")
         except (OSError, http.client.HTTPException, ValueError, AttributeError) as error:
             self.close()
             raise PeerError("The other PC did not answer.") from error

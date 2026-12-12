@@ -1,6 +1,6 @@
 """Keep shared spaces the same on all PCs of their members, as long as sharing is on.
 
-Every PC calls out its address on the Wi-Fi. Every half minute it asks the members it can
+Every PC calls out its signed address on the Wi-Fi. Every half minute it asks the members it can
 reach what they have, and takes what it does not have. It never sends anything unasked.
 Each line and file is checked here, so it does not matter which member it came from.
 """
@@ -15,17 +15,23 @@ import uvicorn
 
 from ..bundles import BundleError, KnowledgeStore
 from ..errors import ModelError
-from ..ledger.history import KEY, SPLIT
-from ..windows import read, replace
+from ..ledger.history import KEY, SPLIT, is_sealed
+from ..windows import on_public_network, read, replace
 from .invitations import Invitations, Joining
 from .secure import Peer, PeerError, server_context
-from .server import NOT_A_MEMBER, create_app, is_near
+from .server import NOT_A_MEMBER, create_app, fair_protocol, is_near
 
 PORT, CALL_PORT = 8602, 8603
 EVERY = 30           # seconds between two rounds
 JOIN_SECONDS = 600   # how long a new member waits for the owner
+LOOK_SECONDS = 60    # how long to look for the owner of a code
 MOST_PEERS = 200
+LINES_IN_A_ROUND = 5000  # of one PC, so that the others have a turn too
+CALLOUT = b"vthink here 1\0"
 OFF = "Turn on sharing first."
+PUBLIC = ("Windows treats this network as Public, so sharing stays off. At home or in your own office, "
+          "open Windows Settings > Network & internet > Properties and choose Private network. Never "
+          "do this in a cafe, hotel or station.")
 
 
 class Sharing:
@@ -60,6 +66,9 @@ class Sharing:
         with self._lock:
             if self._server:
                 return
+            # Opening a port there would also make Windows ask, and its "Allow" opens every port.
+            if not self.host.startswith("127.") and on_public_network():
+                raise BundleError(PUBLIC)
             self._stop, self.problem = threading.Event(), None
             try:
                 listener = socket.create_server((self.host, self.port))
@@ -68,7 +77,7 @@ class Sharing:
                                   "start.") from error
             app = create_app(self.store, self.invitations, self._model_file, self._met)
             server = uvicorn.Server(uvicorn.Config(
-                app, log_level="critical", access_log=False, server_header=False,
+                app, http=fair_protocol(), log_level="critical", access_log=False, server_header=False,
                 limit_concurrency=40, timeout_keep_alive=5, timeout_graceful_shutdown=2,
                 ssl_context_factory=lambda *_: server_context(self.ledger)))
             self._running = threading.Thread(target=server.run, kwargs={"sockets": [listener]},
@@ -218,9 +227,12 @@ class Sharing:
             with self._lock:
                 places = [(peer["host"], peer["port"]) for peer in self._peers.values()
                           if time.monotonic() - peer["seen"] < 3 * EVERY]
+        ends = time.monotonic() + LOOK_SECONDS
         problem = ("The other PC was not found. Check that both PCs use the same Wi-Fi and have "
                    "sharing turned on. You can also type its address.")
         for host, port in places:
+            if time.monotonic() > ends:
+                break  # somebody may be filling the Wi-Fi with false PCs
             try:
                 with Peer(self.ledger, host, port, timeout=5) as peer:
                     offer = peer.ask("/v1/hello", talk.hello())
@@ -270,6 +282,9 @@ class Sharing:
             except BundleError as error:
                 problem = str(error)
                 break
+            except Exception as error:  # otherwise the page would wait for ever
+                problem = f"Joining had a problem: {type(error).__name__}"
+                break
             stop.wait(2)
         joining["problem"] = problem
 
@@ -288,21 +303,32 @@ class Sharing:
                     continue
                 with self._lock:
                     peers = list(self._peers.items())
-                problems, met = [], False
-                for key, peer in peers:
-                    if key == self.ledger.me or self.ledger.role(space, key) is None:
-                        continue
-                    try:
-                        with Peer(self.ledger, peer["host"], peer["port"], key,
-                                  own_port=self.port) as connection:
-                            self._met(key, peer["host"], peer["port"])
-                            self._sync_space(connection, space)
-                            met = True
-                    except PeerError:
-                        continue  # switched off, or not on this Wi-Fi now
-                    except (BundleError, OSError) as error:
-                        problems.append(str(error) if isinstance(error, BundleError)
-                                        else "A shared file could not be saved.")
+                problems, met, reached = [], False, set()
+                # The short history of everyone comes first. So one slow file cannot hold back
+                # the news that somebody was removed.
+                for take in (self._take_history, self._take_files):
+                    for key, peer in peers:
+                        if key == self.ledger.me or self.ledger.role(space, key) is None \
+                                or take == self._take_files and (
+                                    key not in reached or not self._missing(space, problems)):
+                            continue
+                        try:
+                            with Peer(self.ledger, peer["host"], peer["port"], key,
+                                      own_port=self.port) as connection:
+                                self._met(key, peer["host"], peer["port"])
+                                reached.add(key)
+                                take(connection, space)
+                                met = True
+                        except PeerError:
+                            continue  # switched off, or not on this Wi-Fi now
+                        except BundleError as error:
+                            problems.append(str(error))
+                            if str(error) == NOT_A_MEMBER:
+                                reached.discard(key)
+                        except OSError:
+                            problems.append("A shared file could not be saved.")
+                        except Exception as error:  # one PC must never stop the others
+                            problems.append(f"Another PC caused a problem: {type(error).__name__}")
                 if met:  # a member that has not yet heard that this PC belongs here
                     problems = [text for text in problems if text != NOT_A_MEMBER]
                 before = self._spaces.get(space, {"lastTime": None})
@@ -310,7 +336,18 @@ class Sharing:
                     "lastTime": _now() if met else before["lastTime"],
                     "problem": problems[0] if problems else None if met else before.get("problem")}
 
-    def _sync_space(self, peer: Peer, space: str) -> None:
+    def _missing(self, space: str, problems: list[str]) -> bool:
+        """Use what is already here, and say whether a file must still be fetched."""
+        try:
+            return any(entry["sha256"] for entry in self.store.apply_shared(space)) or any(
+                not self._model_file(fingerprint) and fingerprint not in self._refused
+                for fingerprint in self.ledger.models(space))
+        except (BundleError, OSError) as error:
+            problems.append(str(error) if isinstance(error, BundleError)
+                            else "A shared file could not be saved.")
+            return False
+
+    def _take_history(self, peer: Peer, space: str) -> None:
         theirs = peer.ask("/v1/heads", {"space": space}).get("heads")
         if not isinstance(theirs, dict):
             raise BundleError("The other PC sent an answer that is not correct.")
@@ -322,7 +359,9 @@ class Sharing:
             if not KEY.fullmatch(key) or not isinstance(head, list) or len(head) != 2 \
                     or type(head[0]) is not int:
                 raise BundleError("The other PC sent an answer that is not correct.")
-            while (mine := self.ledger.heads(space).get(key, [0, ""]))[0] < head[0]:
+            ends = self.ledger.heads(space).get(key, [0, ""])[0] + LINES_IN_A_ROUND
+            while (mine := self.ledger.heads(space).get(key, [0, ""]))[0] < min(
+                    head[0], ends, self.ledger.wanted(space, key)):
                 lines = peer.ask("/v1/lines", {"space": space, "key": key,
                                                "first": mine[0] + 1}).get("lines")
                 if not isinstance(lines, list) or not lines \
@@ -339,8 +378,20 @@ class Sharing:
                     split = True  # the other chains can still be used
                     break
             else:
-                split |= mine[0] == head[0] and mine[1] != head[1]
-        self.ledger.caught_up(space)
+                if mine[0] == head[0] > 0 and mine[1] != head[1]:
+                    # Only a signed line proves it. The member that says so could be lying.
+                    lines = peer.ask("/v1/lines", {"space": space, "key": key,
+                                                   "first": head[0]}).get("lines")
+                    split |= isinstance(lines, list) and bool(lines) and isinstance(lines[0], str) \
+                        and self.ledger.proves_split(space, key, head[0], lines[0])
+        # A member that has fewer of our own lines than we do cannot know what we are missing.
+        me = self.ledger.me
+        if theirs.get(me, [0])[0] >= self.ledger.heads(space).get(me, [0])[0]:
+            self.ledger.caught_up(space)
+        if split:
+            raise BundleError(SPLIT)
+
+    def _take_files(self, peer: Peer, space: str) -> None:
         for entry in self.store.apply_shared(space):
             if not entry["sha256"]:
                 continue
@@ -353,8 +404,6 @@ class Sharing:
                     continue  # this member does not have it yet; another one may
                 self.store.receive(entry, staged)
         self._take_models(peer, space)
-        if split:
-            raise BundleError(SPLIT)
 
     def _rounds(self, stop: threading.Event) -> None:
         while not stop.is_set():
@@ -384,24 +433,51 @@ class Sharing:
         with self._lock:
             known = self._peers.get(key)
             if known is None and len(self._peers) >= MOST_PEERS:
-                members = {member for space in self.ledger.shared_spaces()
-                           for member in [self.ledger.owner(space), *self.ledger.members(space)]}
-                if key not in members:
+                members = self._members()
+                self._peers = {name: peer for name, peer in self._peers.items() if name in members
+                               or time.monotonic() - peer["seen"] < 3 * EVERY}
+                if len(self._peers) >= MOST_PEERS and key not in members:
                     return
-            self._peers[key] = {"host": host, "port": port,
+            self._peers[key] = {**(known or {}), "host": host, "port": port,
                                 "seen": time.monotonic() if seen is None else seen}
         if known is None:
             self._wake.set()
 
+    def _members(self) -> set[str]:
+        return {member for space in self.ledger.shared_spaces()
+                for member in [self.ledger.owner(space), *self.ledger.members(space)]}
+
+    def _call(self, address: str) -> bytes:
+        call = {"key": self.ledger.me, "host": address, "port": self.port,
+                "time": time.time_ns() // 1000}
+        return json.dumps({"vthink": 1, **call,
+                           "signature": self.ledger.seal(_call_text(call), CALLOUT)}).encode()
+
+    def _heard(self, data: bytes, host: str) -> None:
+        """Anyone on the Wi-Fi can send this. Without a signature, a stranger could send us to a
+        wrong address and so keep us away from a member."""
+        try:
+            call = json.loads(data)
+            if call["vthink"] != 1 or call["host"] != host or type(call["time"]) is not int \
+                    or not is_sealed(call["key"], _call_text(call), call["signature"], CALLOUT):
+                return
+        except (ValueError, KeyError, TypeError, RecursionError):
+            return
+        with self._lock:
+            if call["time"] <= self._peers.get(call["key"], {}).get("called", 0):
+                return  # an old one, sent again by somebody else
+            self._found(call["key"], host, call["port"])
+            if call["key"] in self._peers:
+                self._peers[call["key"]]["called"] = call["time"]
+
     def _call_out(self, stop: threading.Event) -> None:
-        message = json.dumps({"vthink": 1, "key": self.ledger.me, "port": self.port}).encode()
         while not stop.is_set():
             for address in own_addresses():
                 try:
                     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as caller:
                         caller.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
                         caller.bind((address, 0))
-                        caller.sendto(message, ("255.255.255.255", self.call_port))
+                        caller.sendto(self._call(address), ("255.255.255.255", self.call_port))
                 except OSError:
                     continue  # this network connection is not usable now
             stop.wait(EVERY)
@@ -416,11 +492,9 @@ class Sharing:
             while not stop.is_set():
                 try:
                     data, (host, _) = listener.recvfrom(1000)
-                    call = json.loads(data)
-                    if call["vthink"] == 1:
-                        self._found(call["key"], host, call["port"])
-                except (OSError, ValueError, KeyError, TypeError, RecursionError):
+                except OSError:
                     continue
+                self._heard(data, host)
 
     # ---- Settings ----
 
@@ -434,8 +508,7 @@ class Sharing:
     def _save_settings(self, on: bool) -> None:
         """Members are remembered, because some routers do not pass on the calls."""
         with self._lock:
-            members = {member for space in self.ledger.shared_spaces()
-                       for member in [self.ledger.owner(space), *self.ledger.members(space)]}
+            members = self._members()
             peers = [{"key": key, "host": peer["host"], "port": peer["port"]}
                      for key, peer in self._peers.items() if key in members]
             temporary = self.settings_path.with_suffix(".tmp")
@@ -457,9 +530,14 @@ def own_addresses() -> list[str]:
     return [address for address in found if is_near(address) and not address.startswith("127.")]
 
 
+def _call_text(call: dict) -> str:
+    return f"{call['key']} {call['host']} {call['port']} {call['time']}"
+
+
 def _address(text: str) -> tuple[str, int]:
     host, _, port = text.strip().partition(":")
-    if not is_near(host) or port and not port.isdigit():
+    if not is_near(host) or port and not (
+            port.isascii() and port.isdigit() and len(port) < 6 and 1024 <= int(port) <= 65535):
         raise BundleError("Type the address as the other PC shows it, for example "
                           f"192.168.1.20:{PORT}")
     return host, int(port or PORT)

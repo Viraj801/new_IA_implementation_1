@@ -4,14 +4,17 @@
 /v1/heads /v1/lines /v1/bundle /v1/model
                                 only for members of the space, who sign each request
 """
+import asyncio
 import ipaddress
 import json
+from collections import Counter
 
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
+from uvicorn.protocols.http.h11_impl import H11Protocol
 
 from ..bundles import BundleError, KnowledgeStore
 from .invitations import Invitations
@@ -19,6 +22,8 @@ from .secure import caller
 
 LARGEST_REQUEST = 64 * 1024
 LINES_AT_ONCE = 500
+SILENT_SECONDS = 15  # a connection without a request is closed after this
+MOST_OF_ONE_PC = 10  # connections at one time
 NOT_A_MEMBER = "This PC is not, or no longer, a member of this space."
 
 
@@ -94,10 +99,14 @@ def create_app(store: KnowledgeStore, invitations: Invitations, model_file,
 
 async def _read(request: Request) -> tuple[dict, bytes]:
     body = b""
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > LARGEST_REQUEST:
-            raise BundleError("The request is too large.")
+    try:
+        async with asyncio.timeout(SILENT_SECONDS):
+            async for chunk in request.stream():
+                body += chunk
+                if len(body) > LARGEST_REQUEST:
+                    raise BundleError("The request is too large.")
+    except TimeoutError as error:
+        raise BundleError("The request took too long.") from error
     try:
         message = json.loads(body)
         if isinstance(message, dict):
@@ -105,6 +114,35 @@ async def _read(request: Request) -> tuple[dict, bytes]:
     except (ValueError, RecursionError):
         pass
     raise BundleError("The request is not valid.")
+
+
+def fair_protocol() -> type[H11Protocol]:
+    """Strangers on the Wi-Fi can open connections. They must not use up those for members."""
+    open_now = Counter()
+
+    class Fair(H11Protocol):
+        def connection_made(self, transport):
+            super().connection_made(transport)
+            self._host, self._before = self.client and self.client[0], None
+            open_now[self._host] += 1
+            if open_now[self._host] > MOST_OF_ONE_PC:
+                transport.abort()
+            self._timer = self.loop.call_later(SILENT_SECONDS, self._look)
+
+        def connection_lost(self, error):
+            self._timer.cancel()
+            open_now[self._host] -= 1
+            if not open_now[self._host]:
+                del open_now[self._host]
+            super().connection_lost(error)
+
+        def _look(self):
+            """Close it when nothing is being answered, and nothing was since the last look."""
+            if self.cycle is self._before and (self.cycle is None or self.cycle.response_complete):
+                return self.transport.abort()
+            self._before = self.cycle
+            self._timer = self.loop.call_later(SILENT_SECONDS, self._look)
+    return Fair
 
 
 class _OnlyNear:

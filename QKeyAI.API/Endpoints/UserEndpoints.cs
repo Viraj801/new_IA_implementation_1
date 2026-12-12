@@ -11,7 +11,7 @@ public static partial class UserEndpoints
         string? Role, bool IsActive, List<string>? Spaces);
     private sealed record ResetRequest(string? Password);
 
-    [GeneratedRegex(@"\A[a-z0-9][a-z0-9_-]{0,40}\z")]
+    [GeneratedRegex(@"\A(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])\z)[a-z0-9][a-z0-9_-]{0,40}\z")]
     private static partial Regex SpaceId();
 
     public static void MapUsers(this IEndpointRouteBuilder admin)

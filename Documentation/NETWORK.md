@@ -40,13 +40,14 @@ Each PC writes only its own chain in each space. Entries carry a counter, so all
 - Two spaces with the same name are never mixed. A person who already has a space named `company` cannot join another one with that name.
 
 ### 4. Sharing between PCs
-- Off until an administrator turns it on. Only private networks are allowed, never the internet.
+- Off until an administrator turns it on. Only private networks are allowed, never the internet. On a network that Windows calls Public, it does not start.
 - Connections use TLS 1.3, and both sides must show a known key.
 - Copies travel encrypted and are kept only by members of that space. So the separate key for each space, planned earlier, is not needed.
 - The server's certificate is made with the PC's own signing key. The caller signs each request for that one PC, so a signature cannot be used anywhere else.
 - Every half minute a PC asks the members it can reach what they have, and takes what it lacks. Nothing is sent unasked. Any member can pass on the changes of another, so the owner's PC may be off.
-- PCs announce themselves on the Wi-Fi. This shows others on that Wi-Fi that VThink.SI runs here, but nothing more. If a router does not pass on announcements, the owner's address can be typed.
-- After restoring a backup, a shared space can be read but not changed until the PC has met another member. Otherwise one PC would have two different histories.
+- PCs announce themselves on the Wi-Fi, with a signature, so nobody can announce a false address for another PC. This shows others on that Wi-Fi that VThink.SI runs here, but nothing more. If a router does not pass on announcements, the owner's address can be typed.
+- Every answer has a time limit, and every PC has a limit of connections and history lines. So one slow or harmful PC cannot stop the others.
+- After restoring a backup, a shared space can be read but not changed until the PC has met another member that knows at least as many of its changes. Otherwise one PC would have two different histories.
 - A received bundle is used only after its signature, history, checksums and the publisher's permission are all correct.
 
 ### 5. Sharing models
@@ -81,7 +82,9 @@ It does **not** protect against a program running in your own Windows account, a
 | UDP 8603 | Announcements | The same |
 | 8600, 8601 | Website and AI engine | This PC only |
 
-`scripts\allow-sharing.ps1` opens the two ports in the Windows firewall, for this program, on private networks and for the same network only.
+`scripts\allow-sharing.ps1` opens the two ports in the Windows firewall, for this program, on private networks and for the same network only. It also blocks both ports on public networks.
+
+The attacks that were tried, and what remains, are in the [security review](SECURITY_REVIEW.md).
 
 ## Build order
 
@@ -91,4 +94,4 @@ It does **not** protect against a program running in your own Windows account, a
 | 9.2 | Owners, members and invitations | A stranger and a used code are both refused |
 | 9.3 | Sharing on the same Wi-Fi, as a seventh service, **Network** | Two PCs show the same knowledge after one was offline |
 | 9.4 | Removing members, sharing models | A removed member receives nothing new |
-| 9.5 | Security review and a test with real people | Findings are fixed and recorded |
+| 9.5 | Security review and a test with real people | Findings are fixed and recorded, and [two real PCs](PEOPLE_TEST.md) were tested |
