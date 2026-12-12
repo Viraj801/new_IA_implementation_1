@@ -4,7 +4,8 @@ from dataclasses import dataclass, field
 
 MAX_WORDS = 120
 # A full stop ends a sentence only before a space, so "3.5" and "a.b" stay whole.
-SENTENCE_END = re.compile(r"(?<=[.!?।॥])[\"'”’)]*\s+")
+# The Hindi full stop has no other use, so it needs no space.
+SENTENCE_END = re.compile(r"(?<=[.!?])[\"'”’)]*\s+|(?<=[।॥])\s*(?![\"'”’)।॥])")
 
 
 @dataclass

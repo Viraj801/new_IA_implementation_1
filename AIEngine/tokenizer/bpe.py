@@ -11,7 +11,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 # Tokens with a job in the model. They cannot be produced by ordinary text.
-SPECIAL = ("<pad>", "<end>", "<question>", "<evidence>", "<answer>", "<no_answer>")
+SPECIAL = ("<pad>", "<end>", "<question>", "<evidence>", "<heading>", "<sentence>",
+           "<answer>", "<no_answer>")
 FIRST_BYTE = len(SPECIAL)
 FIRST_MERGE = FIRST_BYTE + 256
 
