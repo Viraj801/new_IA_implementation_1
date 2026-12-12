@@ -5,6 +5,8 @@ A local AI bot that answers only from files an administrator has approved, using
 - [Simple guide](Documentation/GUIDE.md)
 - [Requirements](Documentation/REQUIREMENTS.md)
 - [Architecture](Documentation/ARCHITECTURE.md)
+- [Services](Documentation/SERVICES.md)
+- [Working as a team](Documentation/TEAM.md)
 - [Workflows](Documentation/WORKFLOWS.md)
 - [Command log and build status](Documentation/COMMAND_LOG.md)
 

@@ -1,0 +1,99 @@
+# VThink.SI: Working as a team
+
+**Version:** doc-v1.6 | **Date:** 2026-12-13
+
+## Who owns what
+
+| Area | Owns | Skills |
+|---|---|---|
+| A. Platform | Gateway, Identity, MySQL, start scripts, automatic checks | C#, MySQL, security |
+| B. Knowledge | Knowledge service: readers, OCR, bundles, search | Python |
+| C. AI model | Answer service, Training job, exam | Python, PyTorch, machine learning |
+| D. Voice | Voice service, speech model | Python, sound |
+| E. Web | All pages | React, TypeScript |
+| F. Safety and quality | Backup service, security checks, full tests, guide | Python, testing |
+
+An owner reviews every change in their area and keeps its contract correct. Others may still change it through review.
+
+| Team size | Suggested split |
+|---|---|
+| 2 | A + E + F, and B + C + D |
+| 3 | A + F, B + E, and C + D |
+| 4 | A + F, B, C + D, and E |
+| 6 | one area each |
+
+Each area needs a second person who understands it, so that work continues when the owner is away.
+
+## Folders
+
+```
+contracts/            one OpenAPI file for each service
+services/
+    gateway/  identity/                  C#
+    knowledge/  answer/  voice/  backup/ Python
+training/             the training job
+libs/                 vthink_service, vthink_text, vthink_model
+web/                  React pages, one folder for each area
+scripts/              setup, start, test, restore
+tests/                tests across services
+Documentation/
+```
+
+Every service folder has the same shape: `README.md`, `src/`, `tests/` and its own list of packages. One repository holds everything, so a contract and the code on both sides can change together.
+
+## From idea to finished work
+
+1. **Issue:** what is needed and how we will know that it works.
+2. **Contract:** if an API changes, change `contracts/` first. The calling team approves it.
+3. **Branch:** `voice/short-name`. Nobody works directly on `main`.
+4. **Build** against a stand-in of the other services. Nobody has to wait for another team.
+5. **Pull request:** small, reviewed by the area owner, all checks green.
+6. **Merge** and delete the branch. `main` must always start and work.
+
+**Finished means:** tests cover it, the contract and documents are updated, logs hold no private data, errors are worded for people, and the full test passes.
+
+A change to the requirements still gets a new document version and tag before the code, as before.
+
+## Tests
+
+| Level | Checks | Runs |
+|---|---|---|
+| Unit | One service, with stand-ins | On every change, under 2 minutes |
+| Contract | Service and caller both match `contracts/` | On every change |
+| Together | All services, temporary database and data | Before merging to `main` |
+| Exam | Model answers and refusals | Before a new model is activated |
+
+**Nobody trains or tunes with `exam.txt`.** Otherwise its score means nothing.
+
+## Safety rules
+
+- Never put passwords, keys, recordings, chats or real documents in Git. Develop with `samples/` only.
+- Each person uses their own PC, data folder and database. Nobody copies another person's `C:\QKeyAIData`.
+- Keep the GitHub repository private, turn on two-step sign-in, and protect `main` so that it accepts only reviewed changes.
+- A recording is personal data. Use one only with that person's consent, and only for their voice.
+
+## Moving from today's program to services
+
+One step at a time. After each step the whole product works and can be released.
+
+| Step | Work | Owner | Finished when |
+|---|---|---|---|
+| 0 | Complete stages 3 to 6: train, take the exam, record the scores | C, F | There is a tested version to compare with |
+| 1 | `contracts/`, automatic checks, branch protection, stand-ins | A | A change that breaks a test cannot be merged |
+| 2 | Move shared code to `libs/` | B, C | All present tests pass unchanged |
+| 3 | Take out **Voice**, which has the fewest links | D | With Voice stopped, script answers still work |
+| 4 | Take out **Answer** | C | Exam scores are exactly the same as in step 0 |
+| 5 | What remains becomes **Knowledge** | B | Search results are the same as before |
+| 6 | Take **Identity** out of the API; the rest becomes the Gateway | A | All login and access tests pass |
+| 7 | **Backup** uses `backup-copy` from each service | F | A full restore test passes |
+| 8 | Measure memory, speed and starting on a normal PC | F | Figures are recorded and accepted |
+
+Steps 3 and 6 can run at the same time after step 2. Areas D and E can add features during the whole move.
+
+## The first day for a new member
+
+1. Read the [guide](GUIDE.md), then [ARCHITECTURE.md](ARCHITECTURE.md) and the part of [SERVICES.md](SERVICES.md) for your area.
+2. Run `scripts\setup.ps1`, `scripts\setup-database.ps1` and `scripts\start.ps1`.
+3. Teach `samples/company_rules.md` and ask about it. Answers need a trained model; ask area C for one.
+4. Run the tests. All must pass before you change anything.
+5. To understand the AI, follow the order in which it was built: `foundations/neuron.py`, `foundations/network.py`, `tokenizer/`, `neural_network/`, `training/`, `inference/`.
