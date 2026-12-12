@@ -1,6 +1,6 @@
 # QKey AI: Requirements
 
-**Version:** doc-v1.2 | **Date:** 2026-12-12
+**Version:** doc-v1.3 | **Date:** 2026-12-12
 
 QKey AI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
