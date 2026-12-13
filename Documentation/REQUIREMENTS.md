@@ -1,6 +1,6 @@
 # VThink.SI: Requirements
 
-**Version:** doc-v1.12 | **Date:** 2026-12-13
+**Version:** doc-v1.13 | **Date:** 2026-12-13
 
 VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -72,7 +72,7 @@ This changes the blueprint's "no database server" rule for login only.
 - Only invited people, on the same Wi-Fi. Sharing is off until an administrator turns it on.
 - Every change to knowledge is signed and linked to the change before it. Changed or unsigned knowledge is not used.
 - No public blockchain, coin or mining, because private data must stay private and a person must be able to delete their voice.
-- This changes the earlier rule "this PC only" for the sharing service alone. The website stays on this PC. See [NETWORK.md](NETWORK.md).
+- This changes the earlier rule "this PC only" for the sharing service alone. The website stays on this PC, unless public access is turned on (doc-v1.13). See [NETWORK.md](NETWORK.md).
 
 ## Decisions: documentation (doc-v1.4)
 
@@ -142,3 +142,16 @@ People often type a topic, such as "technical skills" or "about Viraj", and not 
 - An administrator who writes the answer approves it at the same time.
 - An approved answer becomes normal knowledge of that space, with the question as its heading. It is in the signed history and can be turned off, replaced or deleted. Teaching the same question again replaces the old answer.
 - Suggestions are stored on the local SSD, not in MySQL.
+
+## Decisions: public website and phones (doc-v1.13)
+
+- VThink.SI can be opened from any phone or PC on the internet, after signing in. This is **off** until the administrator turns it on, and can be turned off at once.
+- Nobody can create an account alone. The administrator creates every account and chooses its spaces.
+- The program and all data stay on this PC. The site works only while this PC is on, awake and connected.
+- The connection uses Tailscale Funnel, an outside service. It passes encrypted traffic on and needs the administrator's own Tailscale account. Questions, answers and the AI itself use no outside service, and still work without internet on this PC.
+- Public visitors use a separate entrance with stricter rules:
+  - **No administration.** Administrator accounts cannot sign in there, and set-up is closed. Knowledge, people, models and backups are managed only on this PC.
+  - Only encrypted connections, only the one public address, and fewer attempts per minute.
+  - Wrong passwords for an administrator are not counted there, so strangers cannot lock the administrator out.
+- On a phone, the page can be added to the home screen. There is no separate phone app.
+- The source code is not published by this decision.
