@@ -1,0 +1,157 @@
+# Hillview guest house
+## Arrival
+Rooms are ready from 1 pm and must be left by 11 am. Guests who arrive after midnight should call the night desk on extension 9. Each adult must show an identity card at arrival.
+## Rooms
+A double room costs 2,400 rupees per night with breakfast. An extra bed costs 600 rupees. Rooms on the third floor have a view of the lake.
+## Meals
+Breakfast is served from 7:30 to 10 in the garden room. Dinner must be ordered before 5 pm. Food from outside is not allowed in the rooms.
+## Rules
+Smoking is allowed only on the roof. Pets can stay for 300 rupees per night. Wet clothes must not be dried on the balcony.
+# Parcel service guide
+## Sending
+Parcels must be packed in a strong box and may weigh up to 20 kilograms. Write the address with a permanent marker. Glass, medicines and cash cannot be sent.
+## Prices
+A parcel inside the state costs 70 rupees per kilogram. Express delivery costs 150 rupees extra. Insurance costs 2 percent of the value of the goods.
+## Delivery
+Normal parcels arrive in 4 to 6 working days. The driver tries to deliver twice. After that the parcel waits at the branch for 12 days.
+## Complaints
+Report a damaged parcel within 48 hours and keep the packing. Lost parcels are refunded within 30 days.
+# बिजली उपभोक्ता सूचना
+## बिल
+बिजली का बिल हर दो महीने में आता है। बिल भरने की आखिरी तारीख हर महीने की 18 तारीख है। देर से बिल भरने पर 2 प्रतिशत अधिभार लगता है।
+## नया कनेक्शन
+नए घरेलू कनेक्शन का शुल्क 1,500 रुपये है। आवेदन के साथ पहचान पत्र और मकान के कागज लगाएँ। कनेक्शन सात दिन में लगा दिया जाता है।
+## शिकायत
+बिजली चली जाने पर 1912 नंबर पर फोन करें। खराब मीटर 5 दिन में बदला जाता है। टूटे हुए तार को कभी हाथ न लगाएँ।
+## छूट
+100 यूनिट तक बिजली की दर 3 रुपये प्रति यूनिट है। किसानों को सिंचाई के लिए रात में मुफ्त बिजली मिलती है। समय से पहले बिल भरने वालों को 1 प्रतिशत की छूट मिलती है।
+# सिलाई प्रशिक्षण केंद्र
+## पाठ्यक्रम
+सिलाई का बुनियादी पाठ्यक्रम तीन महीने का है। कक्षाएँ दोपहर 2 से 4 बजे तक लगती हैं। एक समूह में 15 महिलाएँ होती हैं।
+## प्रवेश
+प्रवेश के लिए उम्र 16 साल से ज्यादा होनी चाहिए। पंजीकरण शुल्क 250 रुपये है। विधवा महिलाओं से कोई शुल्क नहीं लिया जाता।
+## सुविधाएँ
+मशीन और धागा केंद्र देता है, कपड़ा खुद लाना होता है। छोटे बच्चों के लिए पालना घर है। दूर से आने वाली महिलाओं को बस का किराया मिलता है।
+## प्रमाणपत्र
+80 प्रतिशत उपस्थिति पर ही प्रमाणपत्र मिलता है। सबसे अच्छी तीन छात्राओं को सिलाई मशीन इनाम में मिलती है।
+---
+en | 1 pm | From what time are rooms ready?
+en | 11 am | By when must I leave the room?
+en | extension 9 | Whom should I call if I arrive after midnight?
+en | 2,400 rupees | What does a double room cost?
+en | 600 rupees | How much is an extra bed?
+en | third floor | Which rooms have a view of the lake?
+en | before 5 pm | By when should dinner be ordered?
+en | only on the roof | Where can I smoke?
+en | 300 rupees | What do I pay for a pet?
+en | 20 kilograms | How heavy may a parcel be?
+en | permanent marker | What should I write the address with?
+en | 150 rupees extra | What does express delivery cost?
+en | 2 percent | How much is the insurance for a parcel?
+en | 4 to 6 working days | How long does a normal parcel take?
+en | twice | How many times does the driver try to deliver?
+en | 12 days | How long does a parcel wait at the branch?
+en | within 48 hours | When must a damaged parcel be reported?
+en | within 30 days | How soon is a lost parcel refunded?
+en | 70 rupees per kilogram | What is the price of a parcel inside the state?
+en | garden room | Where is breakfast served?
+en | - | What does a single room cost?
+en | - | How many rooms does the guest house have?
+en | - | What is the wifi password?
+en | - | Who owns the guest house?
+en | - | How far is the lake from the guest house?
+en | - | What is served for breakfast?
+en | - | Is there a lift in the guest house?
+en | - | How much does the airport taxi cost?
+en | - | What does a parcel to another country cost?
+en | - | What is the phone number of the branch?
+en | - | How many drivers work for the parcel service?
+en | - | What is the largest size of a box?
+en | - | On which days is the branch closed?
+en | - | How long does express delivery take?
+en | - | What is the fine for sending glass?
+en | - | Can I change the address after sending?
+en | - | What is the capital of Japan?
+en | - | How many legs does a spider have?
+en | - | How can I learn to swim?
+en | - | Which phone has the best camera?
+hi | हर दो महीने | बिजली का बिल कितने महीने में आता है?
+hi | 18 तारीख | बिल भरने की आखिरी तारीख क्या है?
+hi | 2 प्रतिशत | देर से बिल भरने पर कितना अधिभार लगता है?
+hi | 1,500 रुपये | नए कनेक्शन का शुल्क कितना है?
+hi | सात दिन | कनेक्शन कितने दिन में लगता है?
+hi | 1912 | बिजली जाने पर किस नंबर पर फोन करें?
+hi | 5 दिन | खराब मीटर कितने दिन में बदला जाता है?
+hi | 3 रुपये | 100 यूनिट तक बिजली की दर क्या है?
+hi | रात में मुफ्त | किसानों को सिंचाई के लिए बिजली कब मिलती है?
+hi | पहचान पत्र | आवेदन के साथ कौन से कागज लगाने हैं?
+hi | 1 प्रतिशत की छूट | समय से पहले बिल भरने पर क्या मिलता है?
+hi | तीन महीने | बुनियादी पाठ्यक्रम कितने समय का है?
+hi | 2 से 4 बजे | कक्षाएँ कितने बजे लगती हैं?
+hi | 15 महिलाएँ | एक समूह में कितनी महिलाएँ होती हैं?
+hi | 16 साल | प्रवेश के लिए उम्र कितनी होनी चाहिए?
+hi | 250 रुपये | पंजीकरण शुल्क कितना है?
+hi | कपड़ा खुद | क्या चीज खुद लानी होती है?
+hi | पालना घर | छोटे बच्चों के लिए क्या सुविधा है?
+hi | 80 प्रतिशत | प्रमाणपत्र के लिए कितनी उपस्थिति चाहिए?
+hi | सिलाई मशीन इनाम | सबसे अच्छी छात्राओं को क्या इनाम मिलता है?
+hi | - | दुकान के कनेक्शन का शुल्क कितना है?
+hi | - | बिजली दफ्तर किस दिन बंद रहता है?
+hi | - | बिजली विभाग के अधिकारी का नाम क्या है?
+hi | - | नया मीटर कितने रुपये का है?
+hi | - | सौर ऊर्जा पर कितनी सब्सिडी मिलती है?
+hi | - | 200 यूनिट के बाद बिजली की दर क्या है?
+hi | - | ट्रांसफार्मर कितने दिन में ठीक होता है?
+hi | - | बिजली का बिल ऑनलाइन कैसे भरें?
+hi | - | गाँव में कितने घरों में बिजली है?
+hi | - | केंद्र में कितनी मशीनें हैं?
+hi | - | सिलाई सिखाने वाली शिक्षिका का नाम क्या है?
+hi | - | केंद्र का पता क्या है?
+hi | - | कढ़ाई का पाठ्यक्रम कितने महीने का है?
+hi | - | बस का किराया कितने रुपये मिलता है?
+hi | - | परीक्षा किस महीने में होती है?
+hi | - | प्रशिक्षण के बाद वेतन कितना मिलता है?
+hi | - | ताजमहल किसने बनवाया था?
+hi | - | पृथ्वी सूर्य का चक्कर कितने दिन में लगाती है?
+hi | - | बुखार में कौन सी दवा लें?
+hi | - | सोने का भाव आज क्या है?
+hl | 18 तारीख | bill bharne ki aakhri tarikh kya hai
+hl | 2 प्रतिशत | der se bill bharne par kitna adhibhar lagta hai
+hl | 1,500 रुपये | naye connection ka shulk kitna hai
+hl | 1912 | bijli chali jaye to kis number par phone kare
+hl | 5 दिन | kharab meter kitne din me badla jata hai
+hl | 3 रुपये | 100 unit tak bijli ki dar kitni hai
+hl | तीन महीने | silai ka buniyadi pathyakram kitne mahine ka hai
+hl | 2 से 4 बजे | kaksha kitne baje lagti hai
+hl | 250 रुपये | panjikaran shulk kitna hai
+hl | 16 साल | pravesh ke liye umar kitni honi chahiye
+hl | बस का किराया | door se aane wali mahilao ko kya milta hai
+hl | 80 प्रतिशत | pramanpatra ke liye kitni upasthiti chahiye
+hl | 2,400 rupees | double room ka ek night ka kitna hai
+hl | 600 rupees | extra bed ka charge kya hai
+hl | 7:30 to 10 | breakfast kitne baje milta hai
+hl | only on the roof | smoking kahan allowed hai
+hl | 20 kilograms | parcel kitne kilogram tak ka ho sakta hai
+hl | 150 rupees extra | express delivery ka extra kitna lagta hai
+hl | within 48 hours | damaged parcel ki report kitne hours me karni hai
+hl | 12 days | parcel branch me kitne days rehta hai
+hl | - | bijli daftar ka pata kya hai
+hl | - | naye meter ki keemat kitni hai
+hl | - | bijli chori par kitna jurmana hai
+hl | - | bill online kaise bhare
+hl | - | khambha kitna uncha hota hai
+hl | - | silai machine ki keemat kya hai
+hl | - | kendra kis din band rehta hai
+hl | - | kendra me kitni shikshika hain
+hl | - | kapda kahan se kharide
+hl | - | pradhan ka naam kya hai
+hl | - | guest house me kitne room hain
+hl | - | guest house ka wifi password kya hai
+hl | - | single room ka rent kitna hai
+hl | - | lunch kitne baje milta hai
+hl | - | parcel ka tracking number kahan milega
+hl | - | driver ka phone number kya hai
+hl | - | dusre desh me parcel bhejne ka kitna lagta hai
+hl | - | cricket world cup kisne jeeta
+hl | - | chand kitni door hai
+hl | - | petrol ka bhav kya hai

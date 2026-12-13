@@ -1,4 +1,6 @@
 """Rules around the model. A stand-in replaces the model so each rule is tested alone."""
+from collections import Counter
+
 import pytest
 import torch
 
@@ -87,9 +89,22 @@ def test_real_model_code_only_returns_taught_sentences(knowledge):
         assert not answer.answered or answer.conflict or answer.text in allowed
 
 
-@pytest.mark.parametrize("name, count", [("exam", 60), ("practice", 24)])
+@pytest.mark.parametrize("name, count", [("exam", 60), ("practice", 24), ("exam-2", 60),
+                                         ("practice-2", 60)])
 def test_exam_files_are_consistent(name, count):
     documents, questions = load(name)
     text = "\n".join(documents.values())
     assert sum(q.wanted is None for q in questions) == count
     assert all(q.wanted in text for q in questions if q.wanted)
+
+
+def test_exam_questions_are_not_in_the_practice():
+    """Settings are chosen with the practice, so it must not give away the exam."""
+    documents, questions = load("exam-2")
+    for name in ("practice", "practice-2"):
+        others = load(name)
+        assert not documents.keys() & others[0].keys()
+        assert not {q.text.lower() for q in questions} & {q.text.lower() for q in others[1]}
+    for name in ("exam", "exam-2"):
+        counts = Counter((q.language, q.wanted is None) for q in load(name)[1])
+        assert set(counts.values()) == {20} and len(counts) == 6

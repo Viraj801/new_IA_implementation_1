@@ -84,7 +84,7 @@ def report(title: str, questions: list[Question], replies: list[str | None]) -> 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="python -m AIEngine.evaluation.run")
-    parser.add_argument("name", choices=("exam", "practice"))
+    parser.add_argument("name", choices=("exam-2", "exam", "practice", "practice-2"))
     parser.add_argument("--version", help="model version; the active one if left out")
     parser.add_argument("--show", action="store_true", help="print every mistake")
     args = parser.parse_args()

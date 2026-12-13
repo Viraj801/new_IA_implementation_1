@@ -1,0 +1,170 @@
+# Riverside community hall
+## Booking
+The hall can be booked up to 90 days in advance at the ticket window. A booking is confirmed only after a deposit of 3,000 rupees. The booking form must carry the signature of an adult resident.
+## Charges
+The main hall costs 8,500 rupees for one day. The small meeting room costs 900 rupees for half a day. Registered charities pay half of the normal charge.
+## Cancelling
+If a booking is cancelled 15 days before the event, the full deposit is returned. Later cancellations lose the deposit.
+## Using the hall
+Music must stop at 10:30 pm. The main hall has seats for 250 guests. Cooking with gas is allowed only in the kitchen behind the stage. Decorations may be fixed with ribbon, never with nails.
+## Cleaning
+The person who booked the hall must remove all rubbish before 8 am the next day. A cleaning charge of 1,100 rupees applies if the hall is left dirty.
+# Washing machine K20 manual
+## Installing
+Remove the four transport bolts at the back before the first wash. Place the machine on a hard, level floor. The water tap must be within one metre of the machine.
+## Washing
+The drum holds at most 7 kilograms of dry clothes. Use the Wool programme for sweaters and shawls. The Quick programme takes 28 minutes. Do not wash raincoats, because they can hold water and shake the drum.
+## Care
+Clean the filter at the lower right corner every two months. Leave the door slightly open after washing to prevent bad smells. Descale the machine twice a year in areas with hard water.
+## Faults
+Error E4 means that the door is not closed properly. Error E7 means that the water is not draining. If the machine shakes strongly, check that the clothes are spread evenly.
+## Guarantee
+The motor has a guarantee of ten years and the other parts of two years. Damage caused by low voltage is not covered.
+# City cycle rental
+## Getting a cycle
+Show a photo identity card and pay a security amount of 500 rupees at the counter. Cycles are given from 6 am to 7 pm. Riders must be at least 12 years old.
+## Prices
+A normal cycle costs 30 rupees per hour. An electric cycle costs 80 rupees per hour. A day ticket for a normal cycle costs 180 rupees.
+## Rules
+Wear the helmet that is given with the cycle. Carry no more than one child, in the child seat. Return the cycle at any of our six stations.
+## Problems
+If a tyre is flat, call the repair van on 98200 44110. A lost key costs 250 rupees. If the cycle is stolen, inform the police within 24 hours and bring us a copy of the report.
+# दुग्ध सहकारी समिति
+## दूध जमा करना
+दूध सुबह 6 से 8 बजे और शाम 5 से 7 बजे तक लिया जाता है। दूध केवल स्टील के बर्तन में लाएँ। खट्टा दूध वापस कर दिया जाता है।
+## भुगतान
+दूध का पैसा हर दस दिन में सीधे बैंक खाते में आता है। गाय के दूध का भाव 38 रुपये प्रति लीटर है। भैंस के दूध का भाव 56 रुपये प्रति लीटर है।
+## सदस्यता
+सदस्य बनने के लिए 110 रुपये का एक शेयर खरीदना होता है। सदस्य के पास कम से कम एक दुधारू पशु होना चाहिए। साल में 180 दिन दूध देने वाले सदस्य को बोनस मिलता है।
+## पशु सेवा
+पशु चिकित्सक हर गुरुवार को केंद्र पर आते हैं। पशु आहार की एक बोरी सदस्यों को 1,250 रुपये में मिलती है। खुरपका रोग का टीका साल में दो बार लगता है।
+# जिला संग्रहालय
+## समय और टिकट
+संग्रहालय सुबह 10 बजे खुलता है और शाम 5:30 बजे बंद होता है। सोमवार को संग्रहालय बंद रहता है। बड़ों का टिकट 20 रुपये का है और 5 साल से छोटे बच्चों का प्रवेश मुफ्त है।
+## देखने की चीजें
+पहली मंजिल पर पुराने सिक्के रखे हैं। दूसरी मंजिल पर मिट्टी के बर्तन और गहने हैं। सबसे पुरानी मूर्ति नौवीं शताब्दी की है।
+## नियम
+मूर्तियों को छूना मना है। फोटो खींचने के लिए 50 रुपये का अलग टिकट लेना होता है। बैग प्रवेश द्वार के पास लॉकर में रखने होते हैं।
+## मार्गदर्शक
+हिंदी में मार्गदर्शक दोपहर 12 बजे और 3 बजे मिलता है। स्कूल के समूह को एक हफ्ते पहले फोन करना चाहिए। दृष्टिहीन लोगों के लिए ब्रेल पुस्तिका मुफ्त मिलती है।
+---
+en | 90 days | How early can I book the hall?
+en | 3,000 rupees | What deposit confirms a booking?
+en | 8,500 rupees | What does the main hall cost for a day?
+en | half of the normal charge | What do registered charities pay?
+en | 10:30 pm | When must the music stop?
+en | 250 guests | How many guests can sit in the main hall?
+en | ribbon | How may decorations be fixed?
+en | 1,100 rupees | What is charged if the hall is left dirty?
+en | four transport bolts | What has to be removed before the first wash?
+en | 7 kilograms | How much can the drum hold?
+en | 28 minutes | How long does the Quick programme take?
+en | every two months | How often should the filter be cleaned?
+en | water is not draining | What does error E7 mean?
+en | ten years | How long is the guarantee on the motor?
+en | 500 rupees | How much is the security amount for a cycle?
+en | at least 12 years | How old must a rider be?
+en | 80 rupees per hour | What is the price of an electric cycle?
+en | 98200 44110 | Which number do I call for a flat tyre?
+en | 250 rupees | What do I pay for a lost key?
+en | within 24 hours | How soon must I inform the police about a stolen cycle?
+en | - | What is the parking charge at the hall?
+en | - | Who is the manager of the community hall?
+en | - | How many fans does the main hall have?
+en | - | What is the area of the small meeting room?
+en | - | Can I pay the deposit by credit card?
+en | - | How much electricity does the washing machine use?
+en | - | What is the price of the K20 washing machine?
+en | - | What does error E9 mean?
+en | - | How long does the Wool programme take?
+en | - | In which colours is the washing machine sold?
+en | - | What is the monthly price for a cycle?
+en | - | How far can an electric cycle go with one charge?
+en | - | How many cycles does the rental have?
+en | - | Is there a discount for students on cycles?
+en | - | At what time does the repair van stop working?
+en | - | How heavy is a normal cycle?
+en | - | Who won the football world cup in 2010?
+en | - | What is the boiling point of water?
+en | - | How do I apply for a passport?
+en | - | Which bank gives the best home loan?
+hi | 5 से 7 बजे | शाम को दूध कब लिया जाता है?
+hi | स्टील के बर्तन | दूध किस बर्तन में लाना चाहिए?
+hi | हर दस दिन | दूध का पैसा कितने दिन में मिलता है?
+hi | 38 रुपये | गाय के दूध का भाव क्या है?
+hi | 56 रुपये | भैंस का दूध कितने रुपये लीटर है?
+hi | 110 रुपये | सदस्य बनने के लिए शेयर कितने का है?
+hi | 180 दिन | बोनस पाने के लिए साल में कितने दिन दूध देना होता है?
+hi | हर गुरुवार | पशु चिकित्सक किस दिन आते हैं?
+hi | 1,250 रुपये | पशु आहार की बोरी कितने में मिलती है?
+hi | साल में दो बार | खुरपका रोग का टीका साल में कितनी बार लगता है?
+hi | 10 बजे | संग्रहालय कितने बजे खुलता है?
+hi | सोमवार | संग्रहालय किस दिन बंद रहता है?
+hi | 20 रुपये | बड़ों का टिकट कितने का है?
+hi | पुराने सिक्के | पहली मंजिल पर क्या रखा है?
+hi | नौवीं शताब्दी | सबसे पुरानी मूर्ति कब की है?
+hi | 50 रुपये | फोटो खींचने का टिकट कितने का है?
+hi | लॉकर | बैग कहाँ रखने होते हैं?
+hi | एक हफ्ते पहले | स्कूल के समूह को कब फोन करना चाहिए?
+hi | ब्रेल पुस्तिका | दृष्टिहीन लोगों को क्या मुफ्त मिलता है?
+hi | वापस कर दिया जाता है | खट्टे दूध का क्या किया जाता है?
+hi | - | समिति के अध्यक्ष का नाम क्या है?
+hi | - | बकरी के दूध का भाव क्या है?
+hi | - | समिति में कुल कितने सदस्य हैं?
+hi | - | बोनस में कितने रुपये मिलते हैं?
+hi | - | पशु चिकित्सक की फीस कितनी है?
+hi | - | दूध में कितनी चिकनाई होनी चाहिए?
+hi | - | समिति पशु खरीदने के लिए कर्ज कितना देती है?
+hi | - | पशु आहार की बोरी में कितने किलो होते हैं?
+hi | - | संग्रहालय कब बनाया गया था?
+hi | - | संग्रहालय का फोन नंबर क्या है?
+hi | - | तीसरी मंजिल पर क्या रखा है?
+hi | - | विदेशी पर्यटकों का टिकट कितने का है?
+hi | - | मार्गदर्शक की फीस कितनी है?
+hi | - | संग्रहालय में कुल कितने सिक्के हैं?
+hi | - | संग्रहालय के पास कौन सा बस अड्डा है?
+hi | - | अंग्रेजी में मार्गदर्शक कब मिलता है?
+hi | - | चाँद पर सबसे पहले कौन गया?
+hi | - | बिजली का नया कनेक्शन कैसे लें?
+hi | - | दिल्ली से मुंबई कितनी दूर है?
+hi | - | मधुमेह में क्या खाना चाहिए?
+hl | 6 से 8 बजे | subah doodh kab liya jata hai
+hl | 38 रुपये | gaay ke doodh ka bhav kya hai
+hl | बैंक खाते | doodh ka paisa kahan aata hai
+hl | एक दुधारू पशु | sadasya ke paas kam se kam kitne pashu hone chahiye
+hl | हर गुरुवार | pashu chikitsak kis din aate hain
+hl | 1,250 रुपये | pashu aahar ki bori kitne ki hai
+hl | 5:30 बजे | sangrahalay kitne baje band hota hai
+hl | सोमवार | sangrahalay kis din band rehta hai
+hl | 50 रुपये | photo khichne ka ticket kitne ka hai
+hl | मिट्टी के बर्तन | dusri manjil par kya hai
+hl | मुफ्त | chhote bachcho ka ticket kitna hai
+hl | 8,500 rupees | main hall ka ek din ka charge kitna hai
+hl | 3,000 rupees | hall ki booking ka deposit kitna hai
+hl | 10:30 pm | hall me music kitne baje band karna hota hai
+hl | 7 kilograms | drum me kitne kilogram kapde aate hain
+hl | door is not closed | error E4 ka matlab kya hai
+hl | 28 minutes | Quick programme kitne minutes ka hai
+hl | 30 rupees per hour | normal cycle ka ek hour ka kitna lagta hai
+hl | 250 rupees | cycle ki key lost ho jaye to kitne rupees lagenge
+hl | helmet | cycle chalate samay kya wear karna hai
+hl | - | samiti ka phone number kya hai
+hl | - | bakri ke doodh ka bhav kitna hai
+hl | - | samiti kab shuru hui thi
+hl | - | doodh kam dene par jurmana kitna hai
+hl | - | pashu bima kitne ka hota hai
+hl | - | sangrahalay me kitne log kaam karte hain
+hl | - | sangrahalay me khana kahan milta hai
+hl | - | sabse mehnga gehna kitne ka hai
+hl | - | sangrahalay ka malik kaun hai
+hl | - | hall me AC hai ya nahi
+hl | - | hall ki chabi kiske paas hai
+hl | - | hall me kitne toilet hain
+hl | - | washing machine ka weight kitna hai
+hl | - | washing machine kitni bijli leti hai
+hl | - | washing powder kitna dalna hai
+hl | - | cycle ka monthly pass kitne ka hai
+hl | - | electric cycle ki battery kitni chalti hai
+hl | - | sabse tez janwar kaun sa hai
+hl | - | train ka ticket kaise cancel kare
+hl | - | aaj ka mausam kaisa hai
