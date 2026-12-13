@@ -33,7 +33,7 @@ Press one of the **Questions you can ask**, or type a **question** or a **topic*
 Sections need headings. In Word use heading styles. In a PDF, headings in capital or larger letters are recognised. PDF files taught before version doc-v1.9 have no headings: open **Knowledge**, press **Replace** beside the file, upload it again and approve it.
 
 Always check the source shown under the answer. The bot copies a sentence from your file, but it can choose the wrong sentence.
-If it misses something it should know, use words from the file, or link words with the same meaning under **Knowledge**.
+Since doc-v1.16 the bot refuses more often when it is not sure. If it misses something it should know, use words from the file, or link words with the same meaning under **Knowledge**.
 
 **Chats:** press **+ New chat** for a new subject. Your earlier chats of that space are listed under **Recent chats**; on a phone, press **Chats** to see them. Open one to continue it, or to **Rename** or **Delete** it. Only you can see your chats.
 

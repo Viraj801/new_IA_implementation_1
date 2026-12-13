@@ -33,6 +33,22 @@ What this means:
 - The self-test during training barely moved after the first 2,000 of 15,472 steps, except for everyday rules made by our own generator (55% to 96% answered). That gain did not carry over to the exam. More of the same training is unlikely to help.
 - The mistakes were not looked at, and no setting was changed after the exam.
 
+## `vthink-0.1` made stricter (doc-v1.16), 2026-12-13
+
+The same model with a stricter setting. The setting in use is the middle row.
+
+| Setting | Practice: correct | Practice: refused | `exam-2`: correct | `exam-2`: wrong sentence | `exam-2`: refused |
+|---|---|---|---|---|---|
+| Before | 71 of 84 | 72 of 84 | 47 of 60 (78%) | 6 | 42 of 60 (70%) |
+| **At least 90% refused, in use** | 67 of 84 | 76 of 84 | **42 of 60 (70%)** | 5 | **49 of 60 (82%)** |
+| At least 95% refused, given up | 56 of 84 | 81 of 84 | 31 of 60 | 3 | 53 of 60 |
+
+- Both targets (80% and 95%) are still missed.
+- On the exam, the bot now refuses 7 more questions that the files cannot answer, and loses 5 correct answers.
+- At 95%, only 4 of 20 English exam questions were answered correctly. The practice questions showed the same weakness (13 of 30, against 24 before), and the setting in use was chosen with them.
+- `exam-2` has now been used three times for this model, and its result for 95% was known when 90% was chosen. The numbers are therefore less trustworthy than a first result. The next model needs a new exam.
+- Earlier setting, to put it back: `model 1.0, coverage 2, least 1.0, least_coverage 0.4, search_only_coverage 0.4`. Setting in use: `model 1.0, coverage 8, least 6.5, least_coverage 0.4, search_only_coverage 0.6`.
+
 ## Model `qkey-0.1`, 2026-12-13
 
 Since doc-v1.10 this model is called `vthink-0.1`. It is the same model.

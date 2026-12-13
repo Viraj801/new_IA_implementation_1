@@ -180,6 +180,6 @@ People often type a topic, such as "technical skills" or "about Viraj", and not 
 
 - `vthink-0.1` stays the model in use. `vthink-0.2` is not used, because it was no clear improvement.
 - The bot must be surer before it answers. A wrong answer is worse than "no answer", so it is accepted that it refuses more questions, also some that the files do answer.
-- The setting is chosen with the practice questions only: at least 95% of the unanswerable ones refused, then the most correct answers. It is never chosen with an exam.
+- The setting is chosen with the practice questions only: at least 90% of the unanswerable ones refused, then the most correct answers. 95% was tried first and given up: the bot then answered only 13 of 30 English practice questions, against 24 before. The target for a future model stays 95%.
 - The earlier setting is written down in EXAM_RESULTS.md, so it can be put back.
 - Topics such as "technical skills", greetings and **Teach me** work as before.

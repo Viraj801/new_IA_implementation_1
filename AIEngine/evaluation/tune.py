@@ -1,6 +1,6 @@
 """Choose how sure the model must be, using only the practice questions.
 
-Run: python -m AIEngine.evaluation.tune --version vthink-0.1
+Run: python -m AIEngine.evaluation.tune --version vthink-0.1 --refuse 0.9
 """
 import argparse
 import itertools
@@ -23,17 +23,22 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="python -m AIEngine.evaluation.tune")
     parser.add_argument("--version", required=True)
-    tune(parser.parse_args().version)
+    parser.add_argument("--refuse", type=float, default=REFUSALS,
+                        help="share of unanswerable questions that must be refused, 0 to 1")
+    args = parser.parse_args()
+    if not 0 <= args.refuse <= 1:
+        parser.error("--refuse must be between 0 and 1")
+    tune(args.version, args.refuse)
 
 
-def choose(results: dict) -> tuple[tuple, bool]:
+def choose(results: dict, refuse: float = REFUSALS) -> tuple[tuple, bool]:
     """The best setting, and whether it refuses enough.
 
     results: setting -> (right answers, wrong replies, wrong refusals, share refused)
     Many settings tie on a small set. The middle one is taken, not an extreme one.
     """
     enough = {point: (right, -wrong) for point, (right, wrong, _, share) in results.items()
-              if share >= REFUSALS}
+              if share >= refuse}
     value = enough or {point: -(WRONG * wrong + REFUSED * refused)
                        for point, (_, wrong, refused, _) in results.items()}
     best = max(value.values())
@@ -41,7 +46,7 @@ def choose(results: dict) -> tuple[tuple, bool]:
     return ties[len(ties) // 2], bool(enough)
 
 
-def tune(version: str) -> None:
+def tune(version: str, refuse: float = REFUSALS) -> None:
     models = ModelStore(data_root())
     checkpoint = models.load(version)
     cases, simple_cases = [], []
@@ -79,16 +84,16 @@ def tune(version: str) -> None:
     grid = itertools.product((0, 2, 4, 8), [n / 2 for n in range(-12, 33)],
                              (0.0, 0.2, 0.3, 0.4, 0.5))
     results = {point: count(replies(*point)) for point in grid}
-    (coverage, least, least_coverage), enough = choose(results)
+    (coverage, least, least_coverage), enough = choose(results, refuse)
     (simple,), _ = choose({(n / 20,): count((q, found[n]) for q, found in simple_cases)
-                           for n in range(21)})
+                           for n in range(21)}, refuse)
     decision = {"model": 1.0, "coverage": coverage, "least": least,
                 "least_coverage": least_coverage, "search_only_coverage": simple}
     models.save_decision(version, decision)
     right, wrong, refused, share = results[coverage, least, least_coverage]
     print(f"Saved {decision}\nPractice: {right} right, {wrong} wrong, {refused} wrongly refused, "
           f"{share:.0%} of unanswerable questions refused"
-          + ("" if enough else f". No setting refused {REFUSALS:.0%}."))
+          + ("" if enough else f". No setting refused {refuse:.0%}."))
 
 
 if __name__ == "__main__":

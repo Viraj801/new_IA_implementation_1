@@ -5,6 +5,7 @@ import pytest
 import torch
 
 from AIEngine.evaluation.run import load
+from AIEngine.evaluation.tune import choose
 from AIEngine.inference.answer import NO_ANSWER, Answerer
 from AIEngine.ingestion.passages import sentences
 from AIEngine.neural_network import Config, Transformer
@@ -108,3 +109,12 @@ def test_exam_questions_are_not_in_the_practice():
     for name in ("exam", "exam-2"):
         counts = Counter((q.language, q.wanted is None) for q in load(name)[1])
         assert set(counts.values()) == {20} and len(counts) == 6
+
+
+def test_wanted_strictness_decides_the_setting():
+    results = {(1,): (9, 0, 1, 0.80), (2,): (7, 0, 3, 0.90), (3,): (4, 0, 6, 0.95)}
+    assert choose(results) == ((3,), True)
+    assert choose(results, 0.9) == ((2,), True)
+    assert choose(results, 0.5) == ((1,), True)
+    assert choose(results, 0.99) == ((1,), False)
+
