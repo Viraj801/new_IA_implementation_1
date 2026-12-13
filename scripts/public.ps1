@@ -44,6 +44,11 @@ if ($name -notmatch '^[a-z0-9-]+(\.[a-z0-9-]+)+\.ts\.net$') {
     throw 'Tailscale gave no address for this PC. Turn on MagicDNS and HTTPS certificates in its admin page.'
 }
 
+if (-not ($status.Self.CapMap.PSObject.Properties.Name -match '(^|/)funnel$')) {
+    throw ("Nothing was opened: your Tailscale account does not allow Funnel yet. Open this link, approve it, " +
+        "wait a minute and run this script again:`n`n    https://login.tailscale.com/f/funnel?node=$($status.Self.ID)`n")
+}
+
 Write-Host "Anyone on the internet will be able to open the sign-in page at:`n`n    https://$name`n"
 Write-Host 'Before you continue:'
 Write-Host ' - Every person needs a strong password. One weak password opens the spaces of that person.'
