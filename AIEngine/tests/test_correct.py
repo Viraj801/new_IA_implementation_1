@@ -11,6 +11,7 @@ PASSAGES = [
              "at 9 am. The library closes at 5. Experience of 2 years. Employees get 12 days of "
              "holidays. The membership fee is refunded.",
      "heading": "TECHNICAL SKILLS", "fileName": "Viraj_Resume.pdf", "title": "Viraj resume"},
+    {"text": "A locker is free. HOW TO PAY with HRMQ", "fileName": "b.md", "title": "b"},
     {"text": "कार्यालय सुबह 9 बजे खुलता है। पंजीकरण शुल्क 250 रुपये है। office subah khulta hai",
      "heading": "छुट्टियाँ", "fileName": "a.md", "title": "a"}]
 corrector = Corrector(PASSAGES)
@@ -27,6 +28,7 @@ corrector = Corrector(PASSAGES)
     ("does the office opens at 9", "Does the office open at 9?"),
     ("is a employee allowed", "Is an employee allowed?"),
     ("i want a hour", "I want an hour"), ("an university", "A university"),
+    ("how to pay for a lockr with hrmq", "How to pay for a locker with HRMQ?"),
     ("what is is the address", "What is the address?"),
     ("ofice kab khulta hai", "Office kab khulta hai?"),
     ("पंजिकरण शुल्क कितना है", "पंजीकरण शुल्क कितना है?")])

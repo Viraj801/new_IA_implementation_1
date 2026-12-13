@@ -23,7 +23,7 @@ To update a file, use **Replace**. To pause it, use **Turn off**.
 1. Open **Ask** and choose the same knowledge space.
 2. Choose **Script** or **Voice message**, type the question in English, Hindi or Hinglish, and press **Ask**.
 
-You can type a **question** or a **topic**:
+Press one of the **Questions you can ask**, or type a **question** or a **topic**. Spelling mistakes are corrected: the page shows what it understood, and **Ask exactly as typed** skips the correction.
 
 | You type | You get |
 |---|---|
@@ -34,6 +34,15 @@ Sections need headings. In Word use heading styles. In a PDF, headings in capita
 
 Always check the source shown under the answer. The bot copies a sentence from your file, but it can choose the wrong sentence.
 If it misses something it should know, use words from the file, or link words with the same meaning under **Knowledge**.
+
+## Check the expected questions
+
+After you approve a file, VThink.SI prepares questions people are likely to ask, and its answers. The first time takes a few seconds, or longer for a large book. Open **Questions** to check them:
+
+- **Hide** a question that is wrong or not useful.
+- **Add** a question of your own. If the files do not answer it, people do not see it, and you know what to teach next.
+
+Clear sentences and headings give good questions. Badly scanned pages give few or none.
 
 ## Teach a voice
 

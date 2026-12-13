@@ -142,10 +142,10 @@ class Corrector:
 
 
 def _as_shown(token: str, word: str) -> str:
-    """SQL stays SQL, VIRAJ becomes Viraj, and Membership becomes membership."""
-    if token.isupper() and len(token) < SHORTEST_NAME:
-        return token
-    return word if word in known_words() or not token[:1].isupper() else word.capitalize()
+    """SQL stays SQL, VIRAJ becomes Viraj, and Membership or PAY become ordinary words."""
+    if len(word) == 1 or word in STOPWORDS or word in known_words() or not token[:1].isupper():
+        return word
+    return token if token.isupper() and len(token) < SHORTEST_NAME else word.capitalize()
 
 
 def distance(first: str, second: str, most: int) -> int:
