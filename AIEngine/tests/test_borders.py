@@ -8,7 +8,8 @@ ENGINE = Path(__file__).parent.parent
 AREAS = {
     "bundles": "knowledge", "ledger": "knowledge", "ingestion": "knowledge",
     "retrieval": "knowledge", "api/knowledge": "knowledge",
-    "inference": "answer", "conversations": "answer", "models": "answer", "api/answer": "answer",
+    "inference": "answer", "conversations": "answer", "suggestions": "answer",
+    "models": "answer", "api/answer": "answer",
     "voice": "voice", "api/voice": "voice",
     "backup": "backup", "api/backup": "backup",
     "network": "network", "api/network": "network",

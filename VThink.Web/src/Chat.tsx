@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, messageOf, type Answer, type Expected, type HistoryItem, type Me, type Source } from './api';
+import { TeachMe } from './TeachMe';
 import { Message } from './ui';
 import { VoiceMessage } from './VoiceMessage';
 
@@ -86,7 +87,9 @@ export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
             {turn.answer ? <Reply answer={turn.answer} isNew={turn.isNew} />
               : turn.problem ? <Message kind="problem">{turn.problem}</Message>
                 : <p className="quiet">Reading the approved files…</p>}
-            {!!turn.answer?.suggestions?.length && <Suggestions title="The files can answer these:"
+            {turn.answer && !turn.answer.answered && turn.isNew && <TeachMe space={space}
+              isAdmin={me.isAdmin} question={turn.answer.understood ?? turn.question} onTaught={look} />}
+            {!!turn.answer?.suggestions?.length && <Suggestions title="You can ask:"
               questions={turn.answer.suggestions} busy={busy} onAsk={ask} />}
           </article>
         ))}
@@ -155,7 +158,7 @@ function Reply({ answer, isNew }: { answer: Answer; isNew?: boolean }) {
   return (
     <blockquote className={answer.conflict ? 'reply conflict' : 'reply'}>
       {voice ?? <p>{answer.text}</p>}
-      <footer>{answer.sources.map((source, number) => <cite key={number}>{place(source)}</cite>)}</footer>
+      {answer.sources.length > 0 && <footer>{answer.sources.map((source, number) => <cite key={number}>{place(source)}</cite>)}</footer>}
     </blockquote>
   );
 }

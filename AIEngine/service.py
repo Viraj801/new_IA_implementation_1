@@ -25,6 +25,7 @@ from .ingestion import DraftStore
 from .ledger import open_store
 from .network import Sharing
 from .retrieval import SearchEngine
+from .suggestions import SuggestionStore
 from .voice import VoiceStore
 
 PORT = 8601
@@ -60,10 +61,12 @@ def create_app(root: Path, key: str, sharing: Sharing | None = None) -> FastAPI:
         active = store.root / "Models" / "vthink_base_model" / "active.json"
         return {"ok": True, "modelReady": active.exists()}
 
-    app.include_router(knowledge.routes(store, DraftStore(store), engine))
+    drafts = DraftStore(store)
+    app.include_router(knowledge.routes(store, drafts, engine))
     app.include_router(voice.routes(voices, passages=engine.passages))
     app.include_router(answer.routes(ConversationStore(store.root), answer.Bot(store.root, engine),
-                                     speak=voices.speak))
+                                     speak=voices.speak, teach=drafts.teach,
+                                     suggestions=SuggestionStore(store.root)))
     app.include_router(backup.routes(BackupStore(store)))
     app.include_router(network.routes(sharing))
     app.state.sharing = sharing

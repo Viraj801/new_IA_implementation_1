@@ -8,6 +8,7 @@ Working/extracted_cache/<draft>/
 import json
 import re
 import shutil
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from .readers import ReadError, read_document
 
 DRAFT_ID = re.compile(r"draft_[0-9a-f]{12}")
 MARKER = re.compile(r"\[\[passage (\d+)(?: \|.*)?\]\]")
+TAUGHT_FILE = "Taught answer.md"
 HELP = ("# Check this text against the original file and correct any mistakes.\n"
         "# Keep the [[passage ...]] lines. To remove a passage, delete its text.\n")
 
@@ -58,6 +60,28 @@ class DraftStore:
             shutil.rmtree(folder, ignore_errors=True)
             raise
         return draft_id
+
+    def teach(self, space_id: str, question: str, text: str, actor: str) -> BundleInfo:
+        """Make approved knowledge from one question and its answer, checked by an admin.
+
+        Teaching the same question again makes a new version of the same bundle.
+        """
+        question = " ".join(question.split()).lstrip("# ")
+        lines = [line.strip().lstrip("#`").strip() for line in text.splitlines()]
+        if not question or not any(lines):
+            raise ReadError("Write the question and its answer.")
+        old = next((bundle["bundleId"] for bundle in self.store.list_bundles(space_id)
+                    if bundle["title"] == question
+                    and [d["fileName"] for d in bundle["documents"]] == [TAUGHT_FILE]), None)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / TAUGHT_FILE
+            path.write_text(f"# {question}\n\n" + "\n".join(filter(None, lines)) + "\n", "utf-8")
+            draft_id = self.create(space_id, question, [path], old)
+        try:
+            return self.approve(draft_id, actor)
+        except BaseException:
+            self.discard(draft_id)
+            raise
 
     def list_drafts(self) -> list[dict]:
         return [json.loads(path.read_text("utf-8"))

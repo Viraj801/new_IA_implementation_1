@@ -8,7 +8,9 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from ..conversations import ConversationStore
-from . import DONE, PROBLEMS, Done, Problem
+from ..errors import ModelError
+from ..suggestions import SuggestionStore
+from . import DONE, PROBLEMS, Actor, Done, Problem
 
 
 class AskRequest(BaseModel):
@@ -81,6 +83,32 @@ class QuestionChange(BaseModel):
     action: Literal["hide", "show", "add", "remove"]
 
 
+class Suggest(BaseModel):
+    space: str
+    question: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=2000)
+    userId: int
+
+
+class Suggestion(TypedDict):
+    id: str
+    timeUtc: str
+    question: str
+    text: str
+
+
+class Teach(BaseModel):
+    question: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=2000)
+    asked: str | None = None       # the question as a person typed it
+    suggestion: str | None = None  # the one this text came from
+
+
+class Dismiss(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    suggestion: str | None = None
+
+
 class NotReady(Problem):
     code: str
 
@@ -117,6 +145,22 @@ class Bot:
                 self._answerer = Answerer(self.search, models.load(version))
             return self._answerer
 
+    def basic(self, space: str, question: str):
+        """A greeting is answered without the model, so also before one is trained."""
+        from ..inference.answer import Answer
+        from ..inference.basics import basic_reply
+        from ..inference.topics import is_taught
+        text = basic_reply(question, [passage["title"] for passage in self.search.passages(space)
+                                      if not is_taught(passage)])
+        return Answer(True, text, model_version="basic reply") if text else None
+
+    def first_questions(self, space: str) -> list[str]:
+        """Something to press after a greeting."""
+        try:
+            return self.expected().shown(space)[1][:3]
+        except ModelError:
+            return []
+
     def expected(self):
         from ..inference.expected import ExpectedQuestions
         with self._lock:
@@ -126,13 +170,16 @@ class Bot:
 
 
 def routes(conversations: ConversationStore, bot: Bot,
-           speak: Callable[[int, str], VoiceResult]) -> APIRouter:
-    """speak comes from the Voice area: the listener's number and a text to a voice message."""
+           speak: Callable[[int, str], VoiceResult], suggestions: SuggestionStore,
+           teach: Callable[[str, str, str, str], object]) -> APIRouter:
+    """speak comes from the Voice area: the listener's number and a text to a voice message.
+    teach comes from the Knowledge area: space, question, answer and administrator."""
     router = APIRouter(tags=["answer"], responses=PROBLEMS)
 
     @router.post("/ask", responses={503: {"model": NotReady}})
     def ask(request: AskRequest) -> Answer:
-        answer = bot.answerer().ask(request.space, request.question, request.asTyped)
+        basic = bot.basic(request.space, request.question)
+        answer = basic or bot.answerer().ask(request.space, request.question, request.asTyped)
         result = {"answered": answer.answered, "text": answer.text, "sources": answer.sources,
                   "conflict": answer.conflict}
         if answer.understood:
@@ -144,7 +191,9 @@ def routes(conversations: ConversationStore, bot: Bot,
         conversations.add(request.userId, {
             "space": request.space, "question": request.question, **result,
             "reason": answer.reason, "modelVersion": answer.model_version})
-        if not answer.answered:
+        if basic:
+            result["suggestions"] = bot.first_questions(request.space)
+        elif not answer.answered:
             result["suggestions"] = bot.expected().related(
                 request.space, answer.understood or request.question)
         return result
@@ -174,7 +223,29 @@ def routes(conversations: ConversationStore, bot: Bot,
 
     @router.get("/knowledge/spaces/{space}/unanswered")
     def unanswered(space: str) -> list[Unanswered]:
-        return conversations.unanswered(space)
+        return suggestions.still_open(space, conversations.unanswered(space))
+
+    @router.post("/suggestions")
+    def suggest(request: Suggest) -> Done:
+        suggestions.add(request.space, request.question, request.text, request.userId)
+        return DONE
+
+    @router.get("/knowledge/spaces/{space}/suggestions")
+    def waiting(space: str) -> list[Suggestion]:
+        return suggestions.waiting(space)
+
+    @router.post("/knowledge/spaces/{space}/teach")
+    def teach_answer(space: str, request: Teach, x_actor: Actor) -> Done:
+        teach(space, request.question, request.text, x_actor)
+        suggestions.finish(space, [request.question, request.asked or request.question],
+                           request.suggestion)
+        return DONE
+
+    @router.post("/knowledge/spaces/{space}/dismiss")
+    def dismiss(space: str, request: Dismiss) -> Done:
+        suggestions.finish(space, [] if request.suggestion else [request.question],
+                           request.suggestion)
+        return DONE
 
     @router.get("/knowledge/spaces/{space}/questions", responses={503: {"model": NotReady}})
     def prepared(space: str) -> PreparedAnswers:

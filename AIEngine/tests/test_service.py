@@ -127,6 +127,41 @@ def test_corrected_and_expected_questions(client, monkeypatch):
     assert client.post(url, json={"question": gym, "action": "erase"}).status_code == 422
 
 
+def test_greeting_and_teaching_from_a_question(client, monkeypatch):
+    from AIEngine.inference.answer import Answerer
+    from AIEngine.neural_network.checkpoint import Checkpoint
+    from AIEngine.tests.test_answer import FakeModel
+    from AIEngine.tokenizer import Tokenizer
+
+    def ask(question):
+        return client.post("/ask", json={"space": "company", "question": question, "userId": 1}).json()
+    hello = ask("Hi")  # works before any model is ready
+    assert hello["answered"] and "How can I help you?" in hello["text"] and hello["sources"] == []
+    made = {}
+    monkeypatch.setattr("AIEngine.api.answer.Bot.answerer", lambda self: made.setdefault(1, Answerer(
+        self.search, Checkpoint("test", FakeModel(margin=-9), Tokenizer(), {}, {}))))
+
+    space, question = "/knowledge/spaces/company", "Who is the trainer?"
+    assert not ask(question)["answered"]
+    assert [r["question"] for r in client.get(f"{space}/unanswered").json()] == [question]
+    sent = {"space": "company", "question": question, "text": "Ravi is the trainr.", "userId": 2}
+    assert client.post("/suggestions", json=sent).status_code == 200
+    assert client.post("/suggestions", json={**sent, "text": "x" * 2001}).status_code == 422
+    assert not ask(question)["answered"]  # not used before it is approved
+    assert client.get("/knowledge/bundles").json() == []
+    [item] = client.get(f"{space}/suggestions").json()
+    body = {"question": question, "text": "Ravi is the trainer.", "suggestion": item["id"]}
+    assert client.post(f"{space}/teach", json=body).status_code == 200
+    assert client.get(f"{space}/suggestions").json() == []
+    assert client.get(f"{space}/unanswered").json() == []
+    assert ask(question)["text"] == "Ravi is the trainer."
+    assert client.get("/knowledge/history").json()["entries"][-1]["actor"] == "user:1"
+    assert question not in ask("hello")["text"]  # a taught question is not a file name
+    ask("Where is it?")
+    assert client.post(f"{space}/dismiss", json={"question": "where is it"}).status_code == 200
+    assert client.get(f"{space}/unanswered").json() == []
+
+
 def test_safe_names():
     assert safe_name(r"..\..\evil.pdf") == "evil.pdf"
     assert safe_name("छुट्टी: नियम?.docx") == "छुट्टी_ नियम_.docx"

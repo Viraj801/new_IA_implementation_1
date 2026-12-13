@@ -24,6 +24,7 @@ from ..retrieval.words import DEVANAGARI, STOPWORDS, WORD, normalize, words
 from ..windows import replace
 from .answer import Answer, Answerer
 from .correct import HINGLISH, known_words
+from .topics import is_question, is_taught
 
 PER_PASSAGE = 2
 MOST_TRIED = 300
@@ -162,11 +163,16 @@ def _topics(passages: list[dict]) -> Iterator[Idea]:
     for passage in passages:
         files.setdefault((passage["bundleId"], passage["documentId"]), passage)
     for passage in files.values():
+        if is_taught(passage):
+            continue
         name = passage["title"].replace("_", " ")
         yield Idea(f"{name}: पूरी जानकारी" if DEVANAGARI.search(name) else f"Tell me about {re.sub(r'^about ', '', name, flags=re.IGNORECASE)}",
                    passage, None)
     for (_, _, heading), passage in first.items():
         name = " ".join(heading.split()).strip(" :.-–")
+        if is_question(name) or is_taught(passage):  # the file itself gives the question
+            yield Idea(name, passage, None)
+            continue
         if not words(name, drop_stopwords=True) or len(name.split()) > 8:
             continue
         if name.isupper() and len(name) > 4:

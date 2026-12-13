@@ -35,6 +35,16 @@ Sections need headings. In Word use heading styles. In a PDF, headings in capita
 Always check the source shown under the answer. The bot copies a sentence from your file, but it can choose the wrong sentence.
 If it misses something it should know, use words from the file, or link words with the same meaning under **Knowledge**.
 
+Say **Hi** or ask **what can you do** to see what a space can answer.
+
+## Teach an answer that is missing
+
+1. When the bot says it does not have the information, press **Teach me** and write the answer in full sentences.
+2. **An administrator's** answer is used at once. **Other people's** answers wait until an administrator has checked them.
+3. The administrator opens **Unanswered**, corrects the text if needed, and presses **Approve and use** or **Reject**. Questions nobody has answered yet can be taught there too.
+
+A taught answer appears under **Knowledge** with its question as the title, where it can be turned off or deleted. To correct it, teach the same question again with the new answer.
+
 ## Check the expected questions
 
 After you approve a file, VThink.SI prepares questions people are likely to ask, and its answers. The first time takes a few seconds, or longer for a large book. Open **Questions** to check them:

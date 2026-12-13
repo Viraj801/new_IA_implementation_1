@@ -39,7 +39,8 @@ class Section:
         parts, above = [], None
         for passage in self.passages:
             heading = passage.get("heading")
-            if heading and heading != above and heading != passage["text"]:
+            if heading and heading != above and heading != passage["text"] \
+                    and not is_question(heading):
                 parts.append(heading)
             above = heading
             parts.append(passage["text"])
@@ -48,6 +49,8 @@ class Section:
 
 def find_sections(question: str, passages: list[dict]) -> list[Section]:
     """The sections that match best. Empty when this is not a topic or nothing matches."""
+    if exact := _written_question(question, passages):
+        return exact
     asked = {normalize(token) for token in WORD.findall(normalize(question))}
     open_question = bool(asked & OPEN)
     if asked & ONE_FACT or asked & YES_OR_NO and not open_question:
@@ -59,7 +62,8 @@ def find_sections(question: str, passages: list[dict]) -> list[Section]:
     needed = 1.0 if open_question else ENOUGH
     best, found = (0.0, 0.0), []
     for document in _documents(passages):
-        name = words(file_label(document[0]))
+        # A taught answer is named after its question, which does not name a whole file.
+        name = [] if is_taught(document[0]) else words(file_label(document[0]))
         rest = [word for word in topic if not _among(word, name)]
         groups = _group(document)
         if not rest:  # only the file was named, so show how it begins
@@ -76,6 +80,28 @@ def find_sections(question: str, passages: list[dict]) -> list[Section]:
             if score > best:
                 best, found = score, []
             if score == best:
+                found.append(_section(groups, place))
+    return found
+
+
+def is_question(heading: str) -> bool:
+    return heading.rstrip().endswith("?")
+
+
+def is_taught(passage: dict) -> bool:
+    """One question with its answer, see DraftStore.teach."""
+    return passage.get("heading") == passage["title"]
+
+
+def _written_question(question: str, passages: list[dict]) -> list[Section]:
+    """A heading that is this very question, as in a list of questions or a taught answer."""
+    def key(text: str) -> list[str]:
+        return [word.sound or word.exact for word in words(text)]
+    asked, found = key(question), []
+    for document in _documents(passages) if asked else ():
+        groups = _group(document)
+        for place, group in enumerate(groups):
+            if key(group[0].get("heading") or "") == asked:
                 found.append(_section(groups, place))
     return found
 

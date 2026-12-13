@@ -9,6 +9,8 @@ public static class ChatEndpoints
 
     private sealed record AskRequest(string? Space, string? Question, string? Format, bool AsTyped = false);
 
+    private sealed record SuggestRequest(string? Space, string? Question, string? Text);
+
     public static void MapChat(this IEndpointRouteBuilder app)
     {
         var signedIn = app.MapGroup("/api").RequireAuthorization();
@@ -54,6 +56,21 @@ public static class ChatEndpoints
                 $"history?space={Uri.EscapeDataString(space!)}&userId={user.Id}", null);
             return Results.Empty;
         });
+
+        // Anyone who may ask may suggest an answer. It is used only after an administrator approves it.
+        signedIn.MapPost("/suggestions", async (SuggestRequest request, AuthDatabase database,
+            EngineClient engine, HttpContext context) =>
+        {
+            var (question, text) = (request.Question?.Trim() ?? "", request.Text?.Trim() ?? "");
+            if (question.Length is 0 or > 200 || text.Length is 0 or > 2000)
+                return Problem.Of("Write a question of up to 200 characters and an answer of up to 2000.");
+            var user = context.SignedInUser();
+            if (!await MayUseAsync(database, user, request.Space))
+                return Problem.Of(NoAccess, 403);
+            await engine.ForwardAsync(context, HttpMethod.Post, "suggestions",
+                JsonContent.Create(new { space = request.Space, question, text, userId = user.Id }));
+            return Results.Empty;
+        }).RequireRateLimiting("ask");
 
         // Questions made from approved files, so the same access rule applies as for asking.
         signedIn.MapGet("/expected", async (string? space, AuthDatabase database, EngineClient engine,

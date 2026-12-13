@@ -192,6 +192,15 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
         Assert.Equal("/expected?space=company", api.EngineCalls.Last().Path);
         await user.PostAsJsonAsync("/api/ask", new { space = "company", question = "x", asTyped = true });
         Assert.Contains("\"asTyped\":true", api.EngineCalls.Last().Body);
+        foreach (var (space, text, expected) in new[] { ("personal", "x", 403), ("company", " ", 400),
+            ("company", new string('x', 2001), 400), ("company", " Ravi ", 200) })
+            Assert.Equal(expected, (int)await Status(user.PostAsJsonAsync("/api/suggestions",
+                new { space, question = "Who?", text, userId = 1 })));
+        Assert.Contains($"\"text\":\"Ravi\",\"userId\":{id}", api.EngineCalls.Last().Body);
+        // Only an administrator can turn a suggestion into knowledge.
+        foreach (var action in new[] { "teach", "dismiss" })
+            Assert.Equal(HttpStatusCode.Forbidden, await Status(user.PostAsJsonAsync(
+                $"/api/admin/knowledge/spaces/company/{action}", new { question = "Who?", text = "Ravi" })));
         // Prepared answers and hidden questions are for administrators.
         Assert.Equal(HttpStatusCode.Forbidden, await Status(
             user.GetAsync("/api/admin/knowledge/spaces/company/questions")));
