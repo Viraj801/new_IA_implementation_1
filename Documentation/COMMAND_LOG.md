@@ -20,6 +20,7 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | doc-v1.12 | 2026-12-13 | Basic replies such as "Hi" in every space; "Teach me" lets people add knowledge for unanswered questions | REQUIREMENTS, WORKFLOWS, SERVICES |
 | doc-v1.13 | 2026-12-13 | Public website with login, also for phones | REQUIREMENTS |
 | doc-v1.14 | 2026-12-13 | Use the local network for hosting the website, instead of the internet | REQUIREMENTS |
+| doc-v1.15 | 2026-12-13 | New chat and a list of chats for each space, as in ChatGPT and Claude | REQUIREMENTS, SERVICES |
 
 ## Build status
 

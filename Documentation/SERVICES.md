@@ -62,8 +62,10 @@ The browser uses `/api/...`. The Gateway adds the user number itself, so nobody 
 
 | Request | Purpose |
 |---|---|
-| `POST /v1/ask` * | Question, space and format (`script` or `voice`) to answer and sources |
-| `GET /v1/history` * | One person's messages in one space |
+| `POST /v1/ask` * | Question, space, format (`script` or `voice`) and chat to answer and sources. Without a chat, a new one starts |
+| `GET /v1/chats` * | One person's chats in one space |
+| `PUT DELETE /v1/chats/{chat}` * | Rename or delete one of them |
+| `GET /v1/history` * | The messages of one chat |
 | `GET /v1/spaces/{space}/unanswered` * | Refused questions, without names |
 | `POST /v1/suggestions` * | A person's answer to a refused question |
 | `GET /v1/spaces/{space}/suggestions` *, `POST /v1/spaces/{space}/teach` *, `POST /v1/spaces/{space}/dismiss` * | Check, approve or reject suggestions. Approving uses Knowledge |

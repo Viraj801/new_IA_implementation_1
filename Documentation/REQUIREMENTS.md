@@ -1,6 +1,6 @@
 # VThink.SI: Requirements
 
-**Version:** doc-v1.14 | **Date:** 2026-12-13
+**Version:** doc-v1.15 | **Date:** 2026-12-13
 
 VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -164,3 +164,14 @@ People often type a topic, such as "technical skills" or "about Viraj", and not 
 - Only encrypted connections. This PC makes its own certificate, which no outside company confirms, so every device shows a warning the first time. Without encryption, anyone on the Wi-Fi could read passwords.
 - Visitors get the same stricter rules as from the internet: no administration, no administrator sign-in, no set-up, and fewer attempts per minute.
 - Only devices with a private address on the same network. Windows must call the network **Private**; on public networks the firewall keeps the door shut.
+
+## Decisions: separate chats (doc-v1.15)
+
+- Each person has separate chats in every knowledge space, as in other chat programs. **New chat** starts an empty one.
+- A list beside the questions shows the recent chats of the chosen space, newest first. A chat can be opened, continued, renamed and deleted.
+- A chat is named after its first real question, not after a greeting.
+- Only the person who wrote a chat can see, rename or delete it. As before, administrators see refused questions without names.
+- Deleting removes the questions, answers and voice messages of that chat from the SSD, and its refused questions from the **Unanswered** list. Backups made earlier still hold them. Suggestions sent with **Teach me** stay.
+- Questions asked before this version appear together as one chat named "Earlier questions".
+- Every question is still answered on its own from the approved files. The model does not remember earlier questions of the chat, so "and on Sunday?" does not work as a follow-up.
+- Chats stay on the local SSD, not in MySQL.
