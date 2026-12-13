@@ -1,6 +1,6 @@
 # VThink.SI: Workflows
 
-**Version:** doc-v1.11 | **Date:** 2026-12-13
+**Version:** doc-v1.12 | **Date:** 2026-12-13
 
 ## A. Admin teaches the bot
 ```
@@ -16,6 +16,7 @@ Sign in -> Choose knowledge space -> Upload PDF / photo / Word / Excel / MD
 ```
 Question + format (Script or Voice)
   -> API checks login and knowledge space access
+  -> Only a greeting or "what can you do"? --- YES ---> fixed friendly reply
   -> Correct the spelling and simple grammar; show the corrected question
        ("Ask as typed" skips this step)
   -> A topic that matches a section heading or a file name?
@@ -39,6 +40,18 @@ Question + format (Script or Voice)
 ```
 
 A refusal also shows up to three related questions that the files can answer.
+
+### Teach me: adding what is missing
+```
+"I don't have this information" -> Teach me -> person writes the answer
+  -> Administrator? --- YES ---> saved as approved knowledge
+       NO
+        v
+  Suggestion waits (never used for answers)
+  -> Administrator checks and corrects it on the Unanswered page
+       APPROVE -> approved knowledge, with the question as heading
+       REJECT  -> deleted
+```
 
 ### Expected questions and prepared answers
 ```

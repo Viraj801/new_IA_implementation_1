@@ -1,6 +1,6 @@
 # VThink.SI: Services
 
-**Version:** doc-v1.11 | **Date:** 2026-12-13
+**Version:** doc-v1.12 | **Date:** 2026-12-13
 
 This is the target design. Paths marked * already exist in the present program under a similar name. The exact requests of today are in `contracts/`, see [TEAM.md](TEAM.md).
 
@@ -65,6 +65,8 @@ The browser uses `/api/...`. The Gateway adds the user number itself, so nobody 
 | `POST /v1/ask` * | Question, space and format (`script` or `voice`) to answer and sources |
 | `GET /v1/history` * | One person's messages in one space |
 | `GET /v1/spaces/{space}/unanswered` * | Refused questions, without names |
+| `POST /v1/suggestions` * | A person's answer to a refused question |
+| `GET /v1/spaces/{space}/suggestions` *, `POST /v1/spaces/{space}/teach` *, `POST /v1/spaces/{space}/dismiss` * | Check, approve or reject suggestions. Approving uses Knowledge |
 | `GET /v1/expected` * | Questions the files of one space can answer |
 | `GET POST /v1/spaces/{space}/questions` * | The same with prepared answers; hide or add a question |
 | `GET /v1/models` *, `POST /v1/models/activate` * | List the model versions and choose one |

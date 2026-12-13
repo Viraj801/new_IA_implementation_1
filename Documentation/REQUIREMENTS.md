@@ -1,6 +1,6 @@
 # VThink.SI: Requirements
 
-**Version:** doc-v1.11 | **Date:** 2026-12-13
+**Version:** doc-v1.12 | **Date:** 2026-12-13
 
 VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -126,3 +126,19 @@ People often type a topic, such as "technical skills" or "about Viraj", and not 
 - People see these questions on the Ask page, and related ones when an answer was refused. They see only questions from spaces they may use.
 - The administrator sees each question with its prepared answer and source, and can hide it or add a question.
 - When the files or the model change, everything is prepared again. Pressing a question always asks the model again, so an old answer is never shown.
+
+## Decisions: basic replies and teaching from a question (doc-v1.12)
+
+**Basic replies in every space**
+
+- A greeting, "who are you", "what can you do", "thanks" and "bye" get a short friendly reply in English, Hindi or Hinglish. "Hi" is answered with "How can I help you?", the names of the files in that space, and questions to press.
+- These replies are fixed sentences, not output of the model, and show no source. They are the only exception to the rule of doc-v1.1, and they never state a fact from a file.
+- Only a message that is nothing but a greeting gets such a reply. A real question always goes to the approved files.
+
+**Teach me**
+
+- When the files do not answer a question, the bot says so and offers **Teach me**: anyone who may use that space can write the missing answer.
+- What a person writes is only a suggestion. It is never used for answers until an administrator has checked, corrected if needed, and approved it. FR-12 stays as it is.
+- An administrator who writes the answer approves it at the same time.
+- An approved answer becomes normal knowledge of that space, with the question as its heading. It is in the signed history and can be turned off, replaced or deleted. Teaching the same question again replaces the old answer.
+- Suggestions are stored on the local SSD, not in MySQL.

@@ -17,6 +17,7 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | doc-v1.9 | 2026-12-13 | Every question got the same answer: show the whole section when someone types a topic | REQUIREMENTS, WORKFLOWS |
 | doc-v1.10 | 2026-12-13 | Replace "qkey" with "vthink" everywhere, also in stored data | REQUIREMENTS, ARCHITECTURE, SERVICES, WORKFLOWS, GUIDE, README, NETWORK, TEAM, DATA_LICENSES |
 | doc-v1.11 | 2026-12-13 | Correct the grammar of questions, prepare expected questions from the knowledge, and prepare their answers | REQUIREMENTS, WORKFLOWS, SERVICES |
+| doc-v1.12 | 2026-12-13 | Basic replies such as "Hi" in every space; "Teach me" lets people add knowledge for unanswered questions | REQUIREMENTS, WORKFLOWS, SERVICES |
 
 ## Build status
 
