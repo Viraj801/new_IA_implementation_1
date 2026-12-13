@@ -1,6 +1,6 @@
 # VThink.SI: Security review of sharing
 
-**Part:** 9.5 | **Date:** 2026-12-13 | **Code reviewed:** part 9.4 (`2eb494b`)
+**Part:** 9.5 | **Date:** 2026-12-13 | **Code reviewed:** part 9.4 (`6a8cf97`)
 
 The review asked one question: what can a stranger on the Wi-Fi, a member or the owner of a space do to another person's PC with a changed program?
 
