@@ -11,6 +11,7 @@ A local AI bot that answers only from files an administrator has approved, using
 - [Working as a team](Documentation/TEAM.md)
 - [Workflows](Documentation/WORKFLOWS.md)
 - [Command log and build status](Documentation/COMMAND_LOG.md)
+- [Exam results of our model](Documentation/EXAM_RESULTS.md)
 
 ## Set up
 

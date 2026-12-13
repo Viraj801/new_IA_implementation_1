@@ -149,6 +149,7 @@ class SearchEngine:
         saved = {"space": space_id, "fingerprint": fingerprint, "passages": passages}
         if self.store.ledger:
             saved["seal"] = self.store.ledger.seal(_sealed(saved))
+        self.folder.mkdir(parents=True, exist_ok=True)  # it may have been deleted to start again
         _write_json(self._path(space_id), saved)
         return self._remember(space_id, fingerprint, passages)
 

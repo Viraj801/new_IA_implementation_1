@@ -1,3 +1,5 @@
+import shutil
+
 import pytest
 
 from AIEngine.bundles import BundleError, DocumentInput, KnowledgeStore
@@ -103,6 +105,15 @@ def test_damaged_or_missing_index_is_rebuilt(knowledge):
         damage()
         knowledge.engine = SearchEngine(knowledge.store)
         assert knowledge.top("leave") == TEXTS[0]
+
+
+def test_index_folder_deleted_while_running(knowledge):
+    knowledge.teach("a", [TEXTS[0]])
+    assert knowledge.top("leave") == TEXTS[0]
+    shutil.rmtree(knowledge.store.root / "SearchIndex")
+    knowledge.teach("b", [TEXTS[1]])
+    assert knowledge.top("office") == TEXTS[1]
+    assert knowledge.engine._path("company").exists()
 
 
 def test_synonyms(knowledge):
