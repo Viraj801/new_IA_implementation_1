@@ -56,6 +56,8 @@ public sealed class SessionHandler(
             return AuthenticateResult.NoResult();
         if (await database.FindBySessionAsync(hash) is not { } user)
             return AuthenticateResult.Fail("The session has ended.");
+        if (Context.IsPublic() && user.IsAdmin)  // also when someone became one after signing in
+            return AuthenticateResult.Fail("Administrators work on their own PC.");
         Context.Items[typeof(User)] = user;
         var identity = new ClaimsIdentity(
             [new(ClaimTypes.NameIdentifier, user.Id.ToString()), new(ClaimTypes.Role, user.Role)],

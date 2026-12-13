@@ -62,6 +62,28 @@ Open **Teach voice**, agree to the terms, and read the suggested sentences with 
 
 Open **People**, add the person, and choose the spaces they may ask. Give them the password privately. Users can ask questions and teach their own voice. Only administrators can teach files, add people and make backups.
 
+## Open it on phones and over the internet
+
+This is off until you turn it on. People need an account from you, and the site works only while this PC is on and awake.
+
+**Prepare once**
+
+1. Install Tailscale from https://tailscale.com/download and sign in with your own account. In its admin page, turn on MagicDNS and HTTPS certificates. Check there that Funnel is allowed for your account.
+2. Open **People** and make an ordinary account for each person, also one for your own phone. Choose only the spaces that person may read, and give everyone a different, long password.
+3. Run `scripts\public.ps1 -On`, read the warning, and type `YES`. Then restart VThink.SI with `scripts\start.ps1 -Rebuild`.
+
+**On the phone**
+
+1. Open the address the script showed, which begins with `https://`, and sign in.
+2. To get an icon: on Android, open the Chrome menu and choose **Add to Home screen**. On iPhone, press **Share** in Safari and choose **Add to Home Screen**.
+
+**Good to know**
+
+- Administrator accounts do not work over the internet. Teaching files, people, models and backups stay on this PC.
+- Wrong passwords lock an ordinary account for 10 minutes, so a stranger who knows somebody's email can disturb that person.
+- If a phone is lost, turn the account off under **People**. It ends at once.
+- To close the site: `scripts\public.ps1 -Off`. To see whether it is open: `scripts\public.ps1`.
+
 ## Share with other PCs
 
 Invited people on the same Wi-Fi can use the same approved knowledge. Chats, voices, recordings and passwords are never shared.

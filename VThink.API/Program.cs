@@ -20,6 +20,8 @@ if (builder.Configuration["restore-login"] is { } loginFile)
     return await LoginCopy.RestoreAsync(source, loginFile, Required("keep-old-login"));
 }
 
+PublicDoor.Open(builder.Configuration);
+
 // Passwords and answers would be readable on the network without HTTPS.
 foreach (var url in (builder.Configuration["Urls"] ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
     if (BindingAddress.Parse(url) is { Scheme: not "https" } address
@@ -46,17 +48,17 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.OnRejected = async (context, stop) => await context.HttpContext.Response.WriteAsJsonAsync(
         new { error = "Too many attempts. Wait a minute and try again." }, stop);
-    void PerMinute(string name, int limit) => options.AddPolicy(name, context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "",
-            _ => new FixedWindowRateLimiterOptions
-                { PermitLimit = limit, Window = TimeSpan.FromMinutes(1) }));
-    PerMinute("login", builder.Configuration.GetValue("Limits:LoginsPerMinute", 20));
-    PerMinute("ask", 60);
+    void PerMinute(string name, int limit, int publicLimit) => options.AddPolicy(name, context =>
+        PublicDoor.PerMinute($"{context.IsPublic()} {context.Connection.RemoteIpAddress}",
+            context.IsPublic() ? publicLimit : limit));
+    PerMinute("login", builder.Configuration.GetValue("Limits:LoginsPerMinute", 20), 10);
+    PerMinute("ask", 60, 20);
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(PublicDoor.Limit);
 });
 
 var app = builder.Build();
 
+app.UsePublicDoor();
 app.Use(async (context, next) =>
 {
     var headers = context.Response.Headers;

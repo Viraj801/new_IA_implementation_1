@@ -21,6 +21,7 @@ namespace VThink.API.Tests;
 public sealed class Api : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string Password = "correct horse battery";
+    public const string PublicHost = "vthink.example.ts.net";
     public static string Connection => Environment.GetEnvironmentVariable("VTHINK_TEST_DB")
         ?? throw new InvalidOperationException("Run these tests with scripts\\test-api.ps1.");
     public List<(string Method, string Path, string Body, string Actor, string Key)> EngineCalls { get; } = [];
@@ -71,6 +72,7 @@ public sealed class Api : WebApplicationFactory<Program>, IAsyncLifetime
         Environment.SetEnvironmentVariable("Engine__Url", url + "/");
         Environment.SetEnvironmentVariable("Engine__Key", "test-key");
         Environment.SetEnvironmentVariable("Limits__LoginsPerMinute", "1000");
+        Environment.SetEnvironmentVariable("Public__Host", PublicHost);
     }
 
     async Task IAsyncLifetime.DisposeAsync()
@@ -84,6 +86,37 @@ public sealed class Api : WebApplicationFactory<Program>, IAsyncLifetime
         var client = CreateClient(new() { AllowAutoRedirect = false });
         client.DefaultRequestHeaders.Add("X-VThink", "1");
         return client;
+    }
+
+    /// <summary>Somebody on the internet: arrives at the public port with the address the tunnel adds.</summary>
+    public HttpClient Stranger(string address = "203.0.113.7", string host = PublicHost)
+    {
+        _ = Server;
+        var client = new HttpClient(new Cookies(Server.CreateHandler(context =>
+            {
+                context.Connection.LocalPort = 8605;
+                context.Connection.RemoteIpAddress = IPAddress.Loopback;  // the tunnel runs on this PC
+            }))) { BaseAddress = new($"http://{host}") };
+        client.DefaultRequestHeaders.Add("X-VThink", "1");
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", address);
+        return client;
+    }
+
+    /// <summary>Sends the session cookie back, as a browser does.</summary>
+    private sealed class Cookies(HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        private string? _cookie;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken stop)
+        {
+            if (_cookie is not null)
+                request.Headers.Add("Cookie", _cookie);
+            var reply = await base.SendAsync(request, stop);
+            if (reply.Headers.TryGetValues("Set-Cookie", out var values))
+                _cookie = values.Single().Split(';')[0];
+            return reply;
+        }
     }
 
     public async Task<HttpClient> SignIn(string email, string password = Password)
@@ -204,6 +237,84 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
         // Prepared answers and hidden questions are for administrators.
         Assert.Equal(HttpStatusCode.Forbidden, await Status(
             user.GetAsync("/api/admin/knowledge/spaces/company/questions")));
+    }
+
+    [Fact]
+    public async Task Public_visitors_can_sign_in_and_ask()
+    {
+        var admin = await api.Reset();
+        var id = await Create(admin, NewUser("u@example.com", "company"));
+        var phone = api.Stranger("6.6.6.6, 203.0.113.20");  // the first address was invented
+        Assert.Equal(HttpStatusCode.Unauthorized, await Status(phone.GetAsync("/api/me")));
+        var login = await phone.PostAsJsonAsync("/api/login", new { email = "u@example.com", password = Api.Password });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.Contains("secure", login.Headers.GetValues("Set-Cookie").Single());
+        Assert.NotEmpty(login.Headers.GetValues("Strict-Transport-Security"));
+        Assert.Equal(HttpStatusCode.OK, await Status(phone.PostAsJsonAsync("/api/ask",
+            new { space = "company", question = "x" })));
+        Assert.Equal(HttpStatusCode.Forbidden, await Status(phone.GetAsync("/api/history?space=personal")));
+        await using var db = new MySqlConnection(Api.Connection);
+        Assert.Equal("203.0.113.20", await db.ExecuteScalarAsync<string>(
+            "SELECT address FROM login_history WHERE user_id = @id AND event = 'login'", new { id }));
+        // Somebody who becomes an administrator later loses the public session.
+        await db.ExecuteAsync("UPDATE users SET role = 'admin' WHERE id = @id", new { id });
+        Assert.Equal(HttpStatusCode.Unauthorized, await Status(phone.GetAsync("/api/me")));
+    }
+
+    [Fact]
+    public async Task Public_visitors_cannot_manage_or_lock_out_the_administrator()
+    {
+        var admin = await api.Reset();
+        var stranger = api.Stranger("203.0.113.30");
+        var right = new { email = "admin@example.com", password = Api.Password };
+        Assert.Equal(HttpStatusCode.Unauthorized, await Status(stranger.PostAsJsonAsync("/api/login", right)));
+        for (var attempt = 0; attempt < 6; attempt++)
+            Assert.Equal(HttpStatusCode.Unauthorized, await Status(stranger.PostAsJsonAsync("/api/login",
+                new { email = "admin@example.com", password = "wrong" })));
+        await api.SignIn("admin@example.com");  // still possible on this PC
+        foreach (var path in new[] { "/api/admin/users", "/api/Admin/knowledge/bundles", "/api/admin" })
+            Assert.Equal(HttpStatusCode.Forbidden, await Status(stranger.GetAsync(path)));
+        Assert.Equal(HttpStatusCode.OK, await Status(admin.GetAsync("/api/admin/users")));
+    }
+
+    [Fact]
+    public async Task Set_up_is_closed_to_the_internet()
+    {
+        await api.Reset();
+        await using var db = new MySqlConnection(Api.Connection);
+        await db.ExecuteAsync("DELETE FROM login_history; DELETE FROM users;");
+        foreach (var address in new[] { "203.0.113.40", "127.0.0.1", "::1", "nonsense", "" })
+        {
+            var stranger = api.Stranger(address);
+            Assert.Equal(HttpStatusCode.Forbidden, await Status(stranger.PostAsJsonAsync("/api/setup",
+                new { email = "x@example.com", displayName = "X", password = Api.Password })));
+            var status = await stranger.GetFromJsonAsync<JsonElement>("/api/status");
+            Assert.False(status.GetProperty("needsSetup").GetBoolean());  // not even told
+        }
+        Assert.Equal(0, await db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM users"));
+    }
+
+    [Fact]
+    public async Task Public_door_knows_only_its_own_address()
+    {
+        await api.Reset();
+        foreach (var host in new[] { "localhost", "127.0.0.1" })
+            Assert.Equal(HttpStatusCode.NotFound, await Status(
+                api.Stranger("203.0.113.50", host).GetAsync("/api/status")));
+        Assert.Equal(HttpStatusCode.BadRequest, await Status(
+            api.Stranger("203.0.113.50", "evil.example").GetAsync("/api/status")));
+    }
+
+    [Fact]
+    public async Task Public_visitors_get_fewer_attempts()
+    {
+        await api.Reset();
+        async Task<HttpStatusCode> Try(string address) => await Status(api.Stranger(address)
+            .PostAsJsonAsync("/api/login", new { email = "nobody@example.com", password = "x" }));
+        for (var attempt = 0; attempt < 10; attempt++)
+            Assert.Equal(HttpStatusCode.Unauthorized, await Try($"{attempt}.1.1.1, 203.0.113.60"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, await Try("9.9.9.9, 203.0.113.60"));
+        Assert.Equal(HttpStatusCode.Unauthorized, await Try("203.0.113.61"));  // others are not blocked
     }
 
     [Fact]

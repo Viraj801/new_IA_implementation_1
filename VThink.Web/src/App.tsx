@@ -18,6 +18,7 @@ type Page = 'ask' | 'knowledge' | 'questions' | 'unanswered' | 'people' | 'voice
 export function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
+  const [isPublic, setIsPublic] = useState(false);
   const [ready, setReady] = useState(false);
   const [problem, setProblem] = useState('');
   const [page, setPage] = useState<Page>('ask');
@@ -25,7 +26,8 @@ export function App() {
   const refresh = useCallback(async () => {
     try {
       setProblem('');
-      const status = await api<{ needsSetup: boolean }>('GET', '/status');
+      const status = await api<{ needsSetup: boolean; isPublic: boolean }>('GET', '/status');
+      setIsPublic(status.isPublic);
       setNeedsSetup(status.needsSetup);
       setMe(status.needsSetup ? null : await api<Me>('GET', '/me').catch(error => {
         if (error.status === 401) return null;
@@ -56,7 +58,7 @@ export function App() {
         <button onClick={refresh}>Try again</button>
       </main>
     );
-  if (!me) return <SignIn needsSetup={needsSetup} onDone={refresh} />;
+  if (!me) return <SignIn needsSetup={needsSetup} isPublic={isPublic} onDone={refresh} />;
 
   const pages: [Page, string][] = [['ask', 'Ask']];
   if (me.isAdmin) pages.push(['knowledge', 'Knowledge'], ['questions', 'Questions'], ['unanswered', 'Unanswered'], ['people', 'People']);

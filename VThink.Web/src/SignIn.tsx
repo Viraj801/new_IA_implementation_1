@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { api } from './api';
 import { Field, useAction } from './ui';
 
-export function SignIn({ needsSetup, onDone }: { needsSetup: boolean; onDone: () => Promise<void> }) {
+export function SignIn({ needsSetup, isPublic, onDone }: {
+  needsSetup: boolean; isPublic: boolean; onDone: () => Promise<void>;
+}) {
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -38,6 +40,8 @@ export function SignIn({ needsSetup, onDone }: { needsSetup: boolean; onDone: ()
             autoComplete={needsSetup ? 'new-password' : 'current-password'} />
         </Field>
         {result}
+        {isPublic && <small>Ask the administrator for an account. An administrator account works only on
+          its own PC.</small>}
         <button className="main" disabled={busy}>{needsSetup ? 'Create account' : 'Sign in'}</button>
       </form>
     </main>

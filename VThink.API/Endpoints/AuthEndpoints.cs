@@ -17,8 +17,9 @@ public static class AuthEndpoints
 
     public static void MapAuth(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/status", async (AuthDatabase database) =>
-            new { needsSetup = !await database.HasUsersAsync() });
+        app.MapGet("/api/status", async (AuthDatabase database, HttpContext context) =>
+            new { needsSetup = !context.IsPublic() && !await database.HasUsersAsync(),
+                isPublic = context.IsPublic() });
 
         app.MapPost("/api/setup", async (SetupRequest request, AuthDatabase database,
             Sessions sessions, HttpContext context) =>
@@ -43,6 +44,8 @@ public static class AuthEndpoints
             Sessions sessions, HttpContext context) =>
         {
             var user = await database.FindByEmailAsync(Normalize(request.Email ?? ""));
+            if (context.IsPublic() && user is { IsAdmin: true })
+                user = null;  // like an unknown email: no sign-in, and strangers cannot lock it
             var matches = Passwords.Matches(user?.PasswordHash, request.Password ?? "");
             var locked = user?.LockedUntil > DateTime.UtcNow;
             if (user is null || !matches || locked || !user.IsActive)

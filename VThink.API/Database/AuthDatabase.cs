@@ -98,6 +98,11 @@ public sealed class AuthDatabase(MySqlDataSource source)
     public async Task RecordEventAsync(uint? userId, string name, string? address)
     {
         await using var db = await source.OpenConnectionAsync();
+        // Strangers on the internet could otherwise fill the disk with wrong attempts.
+        await db.ExecuteAsync("""
+            DELETE FROM login_history WHERE event = 'login_failed'
+                AND time_utc < UTC_TIMESTAMP() - INTERVAL 90 DAY LIMIT 100
+            """);
         await db.ExecuteAsync("""
             INSERT INTO login_history (user_id, event, address, time_utc)
             VALUES (@userId, @name, @address, UTC_TIMESTAMP())
