@@ -1,6 +1,6 @@
 # VThink.SI: Workflows
 
-**Version:** doc-v1.8 | **Date:** 2026-12-13
+**Version:** doc-v1.9 | **Date:** 2026-12-13
 
 ## A. Admin teaches the bot
 ```
@@ -16,6 +16,9 @@ Sign in -> Choose knowledge space -> Upload PDF / photo / Word / Excel / MD
 ```
 Question + format (Script or Voice)
   -> API checks login and knowledge space access
+  -> A topic that matches a section heading or a file name?
+       YES -> our model chooses if several match -> show the whole section + source
+       NO  -> continue
   -> Search finds the best passages
   -> Enough evidence? --- NO ---> "I don't have this information in my
         |                          approved knowledge base."

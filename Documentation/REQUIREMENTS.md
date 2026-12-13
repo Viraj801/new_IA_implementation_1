@@ -1,6 +1,6 @@
 # VThink.SI: Requirements
 
-**Version:** doc-v1.8 | **Date:** 2026-12-13
+**Version:** doc-v1.9 | **Date:** 2026-12-13
 
 VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -81,3 +81,13 @@ Your command -> new document version -> tag -> implement -> record the result.
 - A command that changes requirements creates the next `doc-vX.Y` tag. Questions do not.
 - A finished build stage gets a `stage-N` tag.
 - Runtime data, passwords and recordings are never committed to Git.
+
+## Decisions: topics and sections (doc-v1.9)
+
+People often type a topic, such as "technical skills" or "about Viraj", and not a full question.
+
+- A topic gets the **whole matching section** of an approved file. A question such as "when", "where" or "how many" still gets one exact sentence.
+- A section matches by its heading. The name of the file or its title alone gets the beginning of that file.
+- If several sections match equally, our model chooses one. If only one matches, its heading decides. The text is copied from the file, and the source is shown.
+- If no heading matches, the normal question steps apply, including "I don't have this information".
+- Headings in PDF files are recognised by capital letters or larger letters. Files taught before this change must be taught again to get headings.

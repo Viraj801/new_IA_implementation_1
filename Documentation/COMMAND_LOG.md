@@ -14,6 +14,7 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | doc-v1.6 | 2026-12-13 | Architecture for a team, designed as small services | ARCHITECTURE, SERVICES, TEAM, REQUIREMENTS |
 | doc-v1.7 | 2026-12-13 | One person now, six or more later: plan the growth | TEAM, REQUIREMENTS |
 | doc-v1.8 | 2026-12-13 | Protected, shared network for invited people on the same Wi-Fi, with ideas from Bitcoin | NETWORK, REQUIREMENTS, ARCHITECTURE |
+| doc-v1.9 | 2026-12-13 | Every question got the same answer: show the whole section when someone types a topic | REQUIREMENTS, WORKFLOWS |
 
 ## Build status
 
