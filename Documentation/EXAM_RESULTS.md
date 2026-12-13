@@ -33,6 +33,19 @@ What this means:
 - The self-test during training barely moved after the first 2,000 of 15,472 steps, except for everyday rules made by our own generator (55% to 96% answered). That gain did not carry over to the exam. More of the same training is unlikely to help.
 - The mistakes were not looked at, and no setting was changed after the exam.
 
+## Both models with the same strictness (doc-v1.17), 2026-12-13
+
+Both settings were chosen by the same rule with practice questions: at least 90% refused.
+
+| | Practice: correct | Practice: refused | `exam-2`: correct | `exam-2`: wrong sentence | `exam-2`: refused |
+|---|---|---|---|---|---|
+| `vthink-0.1`, in use | 67 of 84 | 76 of 84 | 42 of 60 | 5 | 49 of 60 |
+| `vthink-0.2`, can be chosen | 64 of 84 | 77 of 84 | 42 of 60 | 4 | 49 of 60 |
+
+- The two models are equally good here. 0.2 was better in English (16 of 20 correct, against 13), and 0.1 in Hinglish (12 against 10) and Hindi (17 against 16). Such small differences can be chance.
+- `exam-2` had been used before for both models, so this is less trustworthy than a first result.
+- Setting of `vthink-0.2`: `model 1.0, coverage 8, least 5.0, least_coverage 0.5, search_only_coverage 0.6`.
+
 ## `vthink-0.1` made stricter (doc-v1.16), 2026-12-13
 
 The same model with a stricter setting. The setting in use is the middle row.
