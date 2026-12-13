@@ -1,7 +1,8 @@
 """Train our own model from random weights.
 
-Run: python -m AIEngine.training.train prepare
-     python -m AIEngine.training.train run --version vthink-0.1
+Run: python -m AIEngine.training.train prepare --version vthink-0.2 --start-from vthink-0.1
+     python -m AIEngine.training.train run --version vthink-0.2 --start-from vthink-0.1
+Without --start-from, training begins with random weights and first learns language.
 Running the second command again continues from the last saved point.
 """
 import argparse
@@ -25,22 +26,60 @@ from ..neural_network.optimizer import Adam, learning_rate
 from ..neural_network.transformer import PAD
 from ..tokenizer import Tokenizer
 from . import data as data_module
+from .everyday import CHECK_PLACES
 from .hinglish import to_hinglish
 
 SAVE_SECONDS = 600
 VOCABULARY = 8192
-CHECK_SETS = ("en", "hi", "hl", "table")
+CHECK_SETS = ("en", "hi", "hl", "table", "missing_en", "missing_hi", "missing_hl", "everyday")
 
 
 def folder() -> Path:
+    """The downloaded texts. Each model version has a folder in it with its own examples."""
     return data_root() / "Models" / "training_data"
 
 
 # ---- Prepare ----
 
-def prepare() -> None:
+def prepare(version: str, start_from: str | None = None) -> None:
     started, rng = time.time(), random.Random(7)
     data = data_module.load_all(folder())
+    (folder() / version).mkdir(exist_ok=True)
+    if start_from:  # the weights fit only the tokenizer they were trained with
+        tokenizer = ModelStore(data_root()).load(start_from).tokenizer
+        tokenizer.save(folder() / version / "tokenizer.json")
+    else:
+        tokenizer = _prepare_language(version, data, rng, started)
+
+    make, missing = data_module.make_items, data_module.missing_items
+    everyday = data_module.everyday_items
+    english = rng.sample(data["en_train"], len(data["en_train"]) * 6 // 10)
+    items = make(english, rng, 0.1) + missing(english, rng, 0.25)
+    items += data_module.table_items(8_000, rng) + everyday(60_000, rng)
+    for _ in range(3):  # new windows and spellings each time
+        items += make(data["hi_train"], rng, 0.4) + missing(data["hi_train"], rng, 0.8)
+        for key in ("hi_train", "cross_train"):
+            items += make(data[key], rng, 0.4, lambda q: to_hinglish(q, rng))
+            items += missing(data[key], rng, 0.8, lambda q: to_hinglish(q, rng))
+    context = Config(VOCABULARY).context
+    _save_items(version, "train", items, tokenizer, context)
+
+    check = random.Random(11)
+    sample, hindi = check.sample(data["en_dev"], 250), data["hi_dev"]
+
+    def spelled(q):
+        return to_hinglish(q, check)
+    for name, found in {
+            "en": make(sample, check, 0.0), "hi": make(hindi, check, 1.0),
+            "hl": make(hindi, check, 1.0, spelled), "table": data_module.table_items(800, check),
+            "missing_en": missing(sample, check, 1.0), "missing_hi": missing(hindi, check, 1.0),
+            "missing_hl": missing(hindi, check, 1.0, spelled),
+            "everyday": everyday(1_200, check, CHECK_PLACES)}.items():
+        _save_items(version, f"check_{name}", found, tokenizer, context)
+    print(f"Finished in {time.time() - started:.0f}s", flush=True)
+
+
+def _prepare_language(version: str, data: dict, rng: random.Random, started: float) -> Tokenizer:
     texts = data_module.language_text(data)
 
     hindi_questions = [q for key in ("hi_train", "cross_train") for p in data[key]
@@ -52,37 +91,20 @@ def prepare() -> None:
         # Repeated so that Hindi and Hinglish receive a fair share of the vocabulary.
         + 4 * hindi + 4 * hindi_questions
         + [to_hinglish(q, rng) for q in hindi_questions for _ in range(6)], VOCABULARY)
-    tokenizer.save(folder() / "tokenizer.json")
+    tokenizer.save(folder() / version / "tokenizer.json")
     print(f"Tokenizer: {tokenizer.size} tokens ({time.time() - started:.0f}s)", flush=True)
 
     end = tokenizer.special["<end>"]
     rng.shuffle(texts)
     stream = [token for text in texts for token in (*tokenizer.encode(text), end)]
-    np.save(folder() / "language.npy", np.array(stream, np.uint16))
+    np.save(folder() / version / "language.npy", np.array(stream, np.uint16))
     print(f"Language text: {len(stream):,} tokens", flush=True)
-
-    make = data_module.make_items
-    items = make(data["en_train"], rng, 0.5) + data_module.table_items(16_000, rng)
-    for _ in range(3):  # new windows and spellings each time
-        items += make(data["hi_train"], rng, 1.0)
-        items += make(data["hi_train"], rng, 1.0, lambda q: to_hinglish(q, rng))
-    items += make(data["cross_train"], rng, 1.0, lambda q: to_hinglish(q, rng))
-    context = Config(VOCABULARY).context
-    _save_items("train", items, tokenizer, context)
-
-    check = random.Random(11)
-    sample = check.sample(data["en_dev"], 250)
-    _save_items("check_en", make(sample, check, 0.0), tokenizer, context)
-    _save_items("check_hi", make(data["hi_dev"], check, 1.0), tokenizer, context)
-    _save_items("check_hl", make(data["hi_dev"], check, 1.0, lambda q: to_hinglish(q, check)),
-                tokenizer, context)
-    _save_items("check_table", data_module.table_items(800, check), tokenizer, context)
-    print(f"Finished in {time.time() - started:.0f}s", flush=True)
+    return tokenizer
 
 
-def _save_items(name: str, items, tokenizer, context) -> None:
+def _save_items(version: str, name: str, items, tokenizer, context) -> None:
     arrays = data_module.encode_items(items, tokenizer, context)
-    np.savez(folder() / f"{name}.npz", **arrays)
+    np.savez(folder() / version / f"{name}.npz", **arrays)
     targets = arrays["targets"]
     print(f"{name}: {len(targets):,} examples, {np.mean(targets < 0):.0%} without an answer, "
           f"{len(arrays['tokens']) / max(1, len(targets)):.0f} tokens each", flush=True)
@@ -91,8 +113,8 @@ def _save_items(name: str, items, tokenizer, context) -> None:
 # ---- Batches ----
 
 class Examples:
-    def __init__(self, name: str):
-        with np.load(folder() / f"{name}.npz") as saved:
+    def __init__(self, version: str, name: str):
+        with np.load(folder() / version / f"{name}.npz") as saved:
             self.tokens, self.marks = saved["tokens"], saved["marks"]
             self.starts, self.targets = saved["starts"], saved["targets"]
 
@@ -167,6 +189,15 @@ class Progress:
                     self.optimizer.average[name].copy_(saved["average"][name])
                     self.optimizer.square[name].copy_(saved["square"][name])
 
+    def begin_with(self, model: Transformer) -> None:
+        """Continue to teach an earlier model of our own, which already knows language."""
+        if model.config != self.model.config:
+            raise SystemExit("The earlier model has a different size.")
+        with torch.no_grad():
+            for name, value in model.params.items():
+                self.model.params[name].copy_(value)
+        self.start_stage("answers")
+
     def start_stage(self, stage: str) -> None:
         self.stage, self.step = stage, 0
         self.optimizer = Adam(self.model.params)
@@ -180,11 +211,13 @@ class Progress:
 
 
 def run(version: str, config: Config, language_steps: int, epochs: int, batch: int,
-        highest: float) -> None:
+        highest: float, start_from: str | None = None, stop_at: int | None = None) -> None:
     _stay_awake()
     store = ModelStore(data_root())
-    tokenizer = Tokenizer.load(folder() / "tokenizer.json")
+    tokenizer = Tokenizer.load(folder() / version / "tokenizer.json")
     progress = Progress(folder() / f"progress-{version}.pt", config)
+    if start_from and not progress.path.exists():
+        progress.begin_with(store.load(start_from).model)
     log_path = folder() / f"log-{version}.jsonl"
 
     def log(record: dict) -> None:
@@ -195,15 +228,15 @@ def run(version: str, config: Config, language_steps: int, epochs: int, batch: i
 
     log({"parameters": progress.model.size, "time": time.strftime("%Y-%m-%d %H:%M")})
     if progress.stage == "language":
-        stream = np.load(folder() / "language.npy")
+        stream = np.load(folder() / version / "language.npy")
         _loop(progress, language_steps, 1e-3, log,
               lambda step: _language_loss(progress.model, stream, step))
         store.save(f"{version}-language", progress.model, tokenizer, {"purpose": "language"})
         progress.start_stage("answers")
         progress.save()
 
-    examples = Examples("train")
-    checks = {name: Examples(f"check_{name}") for name in CHECK_SETS}
+    examples = Examples(version, "train")
+    checks = {name: Examples(version, f"check_{name}") for name in CHECK_SETS}
     groups = [group for epoch in range(epochs) for group in examples.batches(batch, epoch)]
 
     def answer_loss(step: int) -> torch.Tensor:
@@ -214,12 +247,18 @@ def run(version: str, config: Config, language_steps: int, epochs: int, batch: i
     def measure() -> dict:
         return {name: check(progress.model, value) for name, value in checks.items()}
 
-    _loop(progress, len(groups), highest, log, answer_loss, measure)
+    if progress.step == 0:
+        log({"check": measure()})
+    _loop(progress, len(groups), highest, log, answer_loss, measure, stop_at)
+    if stop_at and progress.step < len(groups):
+        progress.save()  # the full run continues from here
+        log({"trial": measure()})
+        return
     results = measure()
     log({"finished": results})
     store.save(version, progress.model, tokenizer,
                {"purpose": "answers", "checks": results, "examples": len(examples),
-                "epochs": epochs})
+                "epochs": epochs, **({"startedFrom": start_from} if start_from else {})})
     progress.save()
 
 
@@ -244,7 +283,7 @@ def preview(version: str) -> str:
     name = f"{version}-preview-{saved['step']}"
     store = ModelStore(data_root())
     if name not in store.versions():
-        store.save(name, model, Tokenizer.load(folder() / "tokenizer.json"),
+        store.save(name, model, Tokenizer.load(folder() / version / "tokenizer.json"),
                    {"purpose": "answers", "preview": True})
     tune(name)
     store.activate(name)
@@ -266,10 +305,11 @@ def _language_loss(model: Transformer, stream: np.ndarray, step: int) -> torch.T
     return cross_entropy(scores.flatten(0, 1), rows[:, 1:].flatten())
 
 
-def _loop(progress: Progress, total: int, highest: float, log, loss_for, measure=None) -> None:
+def _loop(progress: Progress, total: int, highest: float, log, loss_for, measure=None,
+          stop_at: int | None = None) -> None:
     started = saved = time.time()
     first, recent = progress.step, []
-    while progress.step < total:
+    while progress.step < min(total, stop_at or total):
         loss = loss_for(progress.step)
         loss.backward()
         progress.optimizer.step(learning_rate(progress.step, total, highest, 300))
@@ -293,7 +333,9 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="python -m AIEngine.training.train")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("prepare")
+    command = commands.add_parser("prepare")
+    command.add_argument("--version", required=True)
+    command.add_argument("--start-from", help="an earlier version of our own model")
     commands.add_parser("preview").add_argument("--version", required=True)
     command = commands.add_parser("run")
     command.add_argument("--version", required=True)
@@ -303,9 +345,11 @@ def main() -> None:
     command.add_argument("--epochs", type=int, default=2)
     command.add_argument("--batch", type=int, default=32)
     command.add_argument("--rate", type=float, default=6e-4)
+    command.add_argument("--start-from", help="an earlier version of our own model")
+    command.add_argument("--stop-at", type=int, help="trial: stop and measure after this step")
     args = parser.parse_args()
     if args.command == "prepare":
-        prepare()
+        prepare(args.version, args.start_from)
     elif args.command == "preview":
         try:
             print(f"Active: {preview(args.version)}. This early model makes more mistakes.")
@@ -313,7 +357,7 @@ def main() -> None:
             sys.exit(f"Error: {error}")
     else:
         run(args.version, Config(VOCABULARY, args.width, args.layers), args.language_steps,
-            args.epochs, args.batch, args.rate)
+            args.epochs, args.batch, args.rate, args.start_from, args.stop_at)
 
 
 if __name__ == "__main__":

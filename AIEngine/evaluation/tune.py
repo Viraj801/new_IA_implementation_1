@@ -13,7 +13,9 @@ from ..inference.answer import PASSAGES, Answerer, supported
 from ..neural_network.checkpoint import ModelStore
 from .run import load, search_only, teach
 
-# A wrong answer is worse than a refusal, so it costs more.
+PRACTICE = ("practice", "practice-2")
+REFUSALS = 0.95  # wanted share of unanswerable questions that are refused
+# Used only when no setting refuses enough. A wrong answer is worse than a refusal.
 WRONG, REFUSED = 2.0, 1.0
 
 
@@ -24,45 +26,69 @@ def main() -> None:
     tune(parser.parse_args().version)
 
 
+def choose(results: dict) -> tuple[tuple, bool]:
+    """The best setting, and whether it refuses enough.
+
+    results: setting -> (right answers, wrong replies, wrong refusals, share refused)
+    Many settings tie on a small set. The middle one is taken, not an extreme one.
+    """
+    enough = {point: (right, -wrong) for point, (right, wrong, _, share) in results.items()
+              if share >= REFUSALS}
+    value = enough or {point: -(WRONG * wrong + REFUSED * refused)
+                       for point, (_, wrong, refused, _) in results.items()}
+    best = max(value.values())
+    ties = sorted(point for point in value if value[point] == best)
+    return ties[len(ties) // 2], bool(enough)
+
+
 def tune(version: str) -> None:
     models = ModelStore(data_root())
     checkpoint = models.load(version)
-    documents, questions = load("practice")
-    with tempfile.TemporaryDirectory() as folder:
-        engine = teach(documents, Path(folder))
-        answerer = Answerer(engine, checkpoint)
-        found = [[c for c in answerer.candidates(
-            q.text, engine.search("exam", q.text, PASSAGES)) if supported(q.text, c)]
-            for q in questions]
+    cases, simple_cases = [], []
+    for name in PRACTICE:
+        documents, questions = load(name)
+        with tempfile.TemporaryDirectory() as folder:
+            engine = teach(documents, Path(folder))
+            answerer = Answerer(engine, checkpoint)
+            for question in questions:
+                found = engine.search("exam", question.text, PASSAGES)
+                cases.append((question, [c for c in answerer.candidates(question.text, found)
+                                         if supported(question.text, c)]))
+                simple_cases.append((question, [search_only(engine, question.text, n / 20)
+                                                for n in range(21)]))
 
-        def cost(reply, question):
+    def count(replies) -> tuple:
+        right = wrong = refused = kept = 0
+        for question, reply in replies:
             if reply is None:
-                return REFUSED if question.wanted else 0.0
-            return 0.0 if question.wanted and question.wanted in reply else WRONG
+                refused, kept = refused + bool(question.wanted), kept + (not question.wanted)
+            elif question.wanted and question.wanted in reply:
+                right += 1
+            else:
+                wrong += 1
+        return right, wrong, refused, kept / sum(not q.wanted for q, _ in cases)
 
-        def total(coverage, least, least_coverage):
-            result = 0.0
-            for question, candidates in zip(questions, found):
-                best = max(candidates, default=None,
-                           key=lambda c: c.margin + coverage * c.result.coverage)
-                ok = best and best.margin + coverage * best.result.coverage >= least \
-                    and best.result.coverage >= least_coverage
-                result += cost(best.sentence if ok else None, question)
-            return result
+    def replies(coverage, least, least_coverage):
+        for question, candidates in cases:
+            best = max(candidates, default=None,
+                       key=lambda c: c.margin + coverage * c.result.coverage)
+            ok = best and best.margin + coverage * best.result.coverage >= least \
+                and best.result.coverage >= least_coverage
+            yield question, best.sentence if ok else None
 
-        grid = list(itertools.product((0, 2, 4, 8), [n / 2 for n in range(-12, 25)],
-                                      (0.0, 0.2, 0.3, 0.4, 0.5)))
-        costs = {point: total(*point) for point in grid}
-        lowest = min(costs.values())
-        # Many settings tie on a small set. Take the middle one, not an extreme one.
-        ties = sorted(point for point in grid if costs[point] == lowest)
-        coverage, least, least_coverage = ties[len(ties) // 2]
-        simple = min((n / 20 for n in range(21)), key=lambda n: sum(
-            cost(search_only(engine, q.text, n), q) for q in questions))
+    grid = itertools.product((0, 2, 4, 8), [n / 2 for n in range(-12, 33)],
+                             (0.0, 0.2, 0.3, 0.4, 0.5))
+    results = {point: count(replies(*point)) for point in grid}
+    (coverage, least, least_coverage), enough = choose(results)
+    (simple,), _ = choose({(n / 20,): count((q, found[n]) for q, found in simple_cases)
+                           for n in range(21)})
     decision = {"model": 1.0, "coverage": coverage, "least": least,
                 "least_coverage": least_coverage, "search_only_coverage": simple}
     models.save_decision(version, decision)
-    print(f"Saved {decision} (practice cost {lowest}, {len(ties)} equal settings)")
+    right, wrong, refused, share = results[coverage, least, least_coverage]
+    print(f"Saved {decision}\nPractice: {right} right, {wrong} wrong, {refused} wrongly refused, "
+          f"{share:.0%} of unanswerable questions refused"
+          + ("" if enough else f". No setting refused {REFUSALS:.0%}."))
 
 
 if __name__ == "__main__":

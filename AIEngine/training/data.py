@@ -15,6 +15,7 @@ import numpy as np
 from ..inference.prompt import build_prompt
 from ..ingestion.passages import MAX_WORDS, sentences
 from ..tokenizer import Tokenizer
+from .everyday import PLACES, everyday_examples
 from .hinglish import to_hinglish
 
 
@@ -74,10 +75,11 @@ def load_all(folder: Path) -> dict[str, list[Paragraph]]:
     return result
 
 
-def window(parts: list[str], target: int, rng: random.Random) -> tuple[list[str], int]:
+def window(parts: list[str], target: int, rng: random.Random,
+           near: int | None = None) -> tuple[list[str], int]:
     """Cut a passage to the size used by the app, keeping the target sentence."""
     limit = rng.randint(MAX_WORDS // 4, MAX_WORDS)
-    middle = target if target >= 0 else rng.randrange(len(parts))
+    middle = target if target >= 0 else rng.randrange(len(parts)) if near is None else near
     first = last = middle
     total = len(parts[middle].split())
     while True:
@@ -108,6 +110,29 @@ def make_items(paragraphs: list[Paragraph], rng: random.Random, other_share: flo
                 if answer.lower() not in " ".join(parts).lower():
                     items.append(Item(question(text), parts, -1, heading))
     return items
+
+
+def missing_items(paragraphs: list[Paragraph], rng: random.Random, share: float,
+                  question=lambda text: text) -> list[Item]:
+    """Real questions whose answer was taken out of the passage, so "no answer" is right.
+
+    The rest of the passage is about the same subject, as in a file that lacks one fact.
+    """
+    items = []
+    for paragraph in paragraphs:
+        for text, answer, target in paragraph.questions:
+            rest = paragraph.sentences[:max(target, 0)] + paragraph.sentences[target + 1:]
+            if target < 0 or not rest or rng.random() >= share \
+                    or answer.lower() in " ".join(rest).lower():
+                continue
+            parts, _ = window(rest, -1, rng, near=min(target, len(rest) - 1))
+            heading = paragraph.title if paragraph.title and rng.random() < 0.3 else None
+            items.append(Item(question(text), parts, -1, heading))
+    return items
+
+
+def everyday_items(count: int, rng: random.Random, places=PLACES) -> list[Item]:
+    return [Item(*example) for example in everyday_examples(count, rng, places)]
 
 
 # ---- Table rows, as produced from Excel files ----
