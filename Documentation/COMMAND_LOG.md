@@ -19,6 +19,7 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | doc-v1.11 | 2026-12-13 | Correct the grammar of questions, prepare expected questions from the knowledge, and prepare their answers | REQUIREMENTS, WORKFLOWS, SERVICES |
 | doc-v1.12 | 2026-12-13 | Basic replies such as "Hi" in every space; "Teach me" lets people add knowledge for unanswered questions | REQUIREMENTS, WORKFLOWS, SERVICES |
 | doc-v1.13 | 2026-12-13 | Public website with login, also for phones | REQUIREMENTS |
+| doc-v1.14 | 2026-12-13 | Use the local network for hosting the website, instead of the internet | REQUIREMENTS |
 
 ## Build status
 

@@ -1,6 +1,6 @@
 # VThink.SI: Requirements
 
-**Version:** doc-v1.13 | **Date:** 2026-12-13
+**Version:** doc-v1.14 | **Date:** 2026-12-13
 
 VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -72,7 +72,7 @@ This changes the blueprint's "no database server" rule for login only.
 - Only invited people, on the same Wi-Fi. Sharing is off until an administrator turns it on.
 - Every change to knowledge is signed and linked to the change before it. Changed or unsigned knowledge is not used.
 - No public blockchain, coin or mining, because private data must stay private and a person must be able to delete their voice.
-- This changes the earlier rule "this PC only" for the sharing service alone. The website stays on this PC, unless public access is turned on (doc-v1.13). See [NETWORK.md](NETWORK.md).
+- This changes the earlier rule "this PC only" for the sharing service alone. The website stays on this PC, unless it is opened to the local network (doc-v1.14) or to the internet (doc-v1.13). See [NETWORK.md](NETWORK.md).
 
 ## Decisions: documentation (doc-v1.4)
 
@@ -155,3 +155,12 @@ People often type a topic, such as "technical skills" or "about Viraj", and not 
   - Wrong passwords for an administrator are not counted there, so strangers cannot lock the administrator out.
 - On a phone, the page can be added to the home screen. There is no separate phone app.
 - The source code is not published by this decision.
+
+## Decisions: website on the local network (doc-v1.14)
+
+- Phones and PCs on the same Wi-Fi or cable network can open the website and sign in. This replaces the internet as the way to reach VThink.SI from other devices. The internet entrance of doc-v1.13 stays in the program, but closed.
+- It is **off** until the administrator runs `scripts\lan.ps1 -On`, and `-Off` closes it. No outside service is used, and no internet is needed.
+- The program and all data stay on this PC, which must be on and awake.
+- Only encrypted connections. This PC makes its own certificate, which no outside company confirms, so every device shows a warning the first time. Without encryption, anyone on the Wi-Fi could read passwords.
+- Visitors get the same stricter rules as from the internet: no administration, no administrator sign-in, no set-up, and fewer attempts per minute.
+- Only devices with a private address on the same network. Windows must call the network **Private**; on public networks the firewall keeps the door shut.
