@@ -1,7 +1,7 @@
 # Training data and licences
 
 Only text written or translated by people is used. No model weights are downloaded.
-The files are kept in `C:\QKeyAIData\Models\training_data` and are not part of this repository.
+The files are kept in `C:\VThinkData\Models\training_data` and are not part of this repository.
 
 | Data | Use | Licence | Source |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # VThink.SI: Architecture
 
-**Version:** doc-v1.8 | **Date:** 2026-12-13
+**Version:** doc-v1.10 | **Date:** 2026-12-13
 
 VThink.SI is being divided into small services, so that several people can work at the same time. Each service has one job, one owner, its own data and its own tests.
 
@@ -72,8 +72,8 @@ The same jobs are done by two programs. This works, and it is the starting point
 
 | Program | Contains today | Becomes |
 |---|---|---|
-| `QKeyAI.Web` | all pages | stays, with one folder for each area |
-| `QKeyAI.API` | login, access, sending requests on | Gateway and Identity |
+| `VThink.Web` | all pages | stays, with one folder for each area |
+| `VThink.API` | login, access, sending requests on | Gateway and Identity |
 | `AIEngine` | everything else in one process | Knowledge, Answer, Voice, Backup and the Training job |
 
 `AIEngine` is already divided into folders with few links between them, so this is a careful move and not a rewrite. The steps are in [TEAM.md](TEAM.md).
@@ -89,7 +89,7 @@ The same jobs are done by two programs. This works, and it is the starting point
 
 C, C++ and Java are not needed now. A service can be rewritten in another language later without changing the others, as long as it keeps its contract.
 
-## Bundle format (`.qkb`)
+## Bundle format (`.vkb`)
 
 A ZIP-compatible data file, never run as a program:
 

@@ -1,6 +1,6 @@
 # VThink.SI: Requirements
 
-**Version:** doc-v1.9 | **Date:** 2026-12-13
+**Version:** doc-v1.10 | **Date:** 2026-12-13
 
 VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -12,7 +12,7 @@ VThink.SI answers questions only from files an administrator has approved. The f
 | FR-02 | Inputs: PDF, scanned PDF, images, Word, Excel, other supported Office files, Markdown |
 | FR-03 | Extract text and metadata, use OCR for scans, keep file and page or sheet references |
 | FR-04 | Store files, indexes, models, chats and audio on the configured SSD path |
-| FR-05 | Create, validate, version, export, import, back up, restore and remove `.qkb` bundles |
+| FR-05 | Create, validate, version, export, import, back up, restore and remove `.vkb` bundles |
 | FR-06 | Search active bundles and return passages with sources |
 | FR-07 | Answer only from retrieved, approved passages |
 | FR-08 | With no evidence, say: "I don't have this information in my approved knowledge base." |
@@ -42,9 +42,9 @@ VThink.SI answers questions only from files an administrator has approved. The f
 
 This changes the blueprint's "no database server" rule for login only.
 
-| MySQL `qkey_ai_auth` | Local SSD `C:\QKeyAIData` |
+| MySQL `vthink_auth` | Local SSD `C:\VThinkData` |
 |---|---|
-| Users and password hashes | Original files, extracted text, `.qkb` bundles |
+| Users and password hashes | Original files, extracted text, `.vkb` bundles |
 | Roles | Search index, tokenizer, model checkpoints |
 | Which user may use which knowledge space (IDs only) | Conversations, voice recordings, audio answers |
 | Login sessions and login history | Knowledge change log |
@@ -55,7 +55,7 @@ This changes the blueprint's "no database server" rule for login only.
 ## Decisions: name (doc-v1.5)
 
 - The product is called **VThink.SI**. Its earlier name was QKey AI, which the blueprint still uses.
-- Technical names that people do not see on the website stay the same, so existing data, logins and bundles keep working: `C:\QKeyAIData`, `qkey_ai_auth`, the `QKeyAI.*` project folders and `.qkb` files.
+- Technical names stayed the same until doc-v1.10, see below.
 
 ## Decisions: services and team (doc-v1.6)
 
@@ -91,3 +91,20 @@ People often type a topic, such as "technical skills" or "about Viraj", and not 
 - If several sections match equally, our model chooses one. If only one matches, its heading decides. The text is copied from the file, and the source is shown.
 - If no heading matches, the normal question steps apply, including "I don't have this information".
 - Headings in PDF files are recognised by capital letters or larger letters. Files taught before this change must be taught again to get headings.
+
+## Decisions: technical names (doc-v1.10)
+
+"QKey" is replaced by "VThink" everywhere, also in technical names and stored data.
+
+| Before | Now |
+|---|---|
+| `QKeyAI.API`, `QKeyAI.API.Tests`, `QKeyAI.Web` | `VThink.API`, `VThink.API.Tests`, `VThink.Web` |
+| `C:\QKeyAIData` | `C:\VThinkData` |
+| `%LOCALAPPDATA%\QKeyAI` | `%LOCALAPPDATA%\VThink` |
+| MySQL `qkey_ai_auth`, user `qkey_ai` | `vthink_auth`, user `vthink` |
+| `.qkb` bundles | `.vkb` bundles |
+| Model `qkey-0.1` | `vthink-0.1` |
+
+- Data is **copied** to the new names and checked. The old folder, keys and database are removed only when the administrator asks for it.
+- Old `.qkb` bundles and old backups can still be opened. Only new names are written.
+- The blueprint, old document versions, old command log rows, exam records and people's own files and chats keep the old name.

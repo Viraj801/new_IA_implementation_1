@@ -87,7 +87,7 @@ To bring it back, stop VThink.SI first, then run:
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 "D:\VThinkBackups\vthink-20261213-120000.backup"
 ```
-It replaces the files, chats, voices and accounts with those in the backup. Your present data is kept in a folder named `C:\QKeyAIData.before-restore-...`. Delete that folder yourself when you no longer need it.
+It replaces the files, chats, voices and accounts with those in the backup. Your present data is kept in a folder named `C:\VThinkData.before-restore-...`. Delete that folder yourself when you no longer need it.
 
 On a new PC, run `setup.ps1` and `setup-database.ps1` first. The restore then asks for the recovery key.
 

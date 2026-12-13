@@ -8,7 +8,7 @@ People who are invited, on the same Wi-Fi, share approved knowledge and the AI m
 
 | Shared, encrypted, only with members of that space | Never leaves its PC |
 |---|---|
-| Approved `.qkb` bundles | Chats and questions |
+| Approved `.vkb` bundles | Chats and questions |
 | The linked history of approvals | Voice recordings and voice messages |
 | Finished model versions | Accounts, passwords and keys |
 

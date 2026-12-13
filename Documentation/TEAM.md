@@ -76,7 +76,7 @@ A change to the requirements still gets a new document version and tag before th
 | `AIEngine/api/` | The requests of each area, one file each. `service.py` only joins them |
 | `contracts/*.json` | The agreed requests and answers of Knowledge, Answer, Voice and Backup, in OpenAPI form. They describe today's addresses; `/v1` starts when a service is taken out |
 | `tests/test_contracts.py` | Fails when the program and a contract differ |
-| `QKeyAI.API.Tests/Contracts.cs` | The stand-in engine refuses a request that is in no contract |
+| `VThink.API.Tests/Contracts.cs` | The stand-in engine refuses a request that is in no contract |
 | `tests/test_borders.py` | Fails when an area uses the inside of another. The list `AGREED` holds the few uses that are allowed until that service is taken out |
 
 To change a contract on purpose, change the code, run `python -m AIEngine.contracts`, and let the calling area review the difference. The requests between the web pages and the C# API have no contract file yet.
@@ -97,7 +97,7 @@ Run every check with `scripts\check.ps1`. After a push, GitHub runs the same che
 ## Safety rules
 
 - Never put passwords, keys, recordings, chats or real documents in Git. Develop with `samples/` only.
-- Each person uses their own PC, data folder and database. Nobody copies another person's `C:\QKeyAIData`.
+- Each person uses their own PC, data folder and database. Nobody copies another person's `C:\VThinkData`.
 - Keep the GitHub repository private, turn on two-step sign-in, and protect `main` so that it accepts only reviewed changes.
 - A recording is personal data. Use one only with that person's consent, and only for their voice.
 

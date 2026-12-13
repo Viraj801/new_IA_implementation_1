@@ -46,7 +46,7 @@ MySQL stores only login and access data. After changing the web pages, add `-Reb
 4. On **Ask**, choose **Voice message**.
 
 An answer is spoken only if every word in it has been recorded. Otherwise the script is shown with the words still to record.
-Recordings stay in `C:\QKeyAIData\Audio`. Deleting a voice also deletes every message spoken with it.
+Recordings stay in `C:\VThinkData\Audio`. Deleting a voice also deletes every message spoken with it.
 
 The commands below teach files and search without the website.
 
@@ -96,4 +96,4 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1     # every check, be
 .\.venv\Scripts\python.exe -m AIEngine.voice.learn status    # own speech model, needs 20 minutes of speech
 ```
 
-Data is stored in `C:\QKeyAIData`. Set `QKEYAI_DATA_ROOT` to use another folder.
+Data is stored in `C:\VThinkData`. Set `VTHINK_DATA_ROOT` to use another folder.

@@ -1,6 +1,6 @@
 # VThink.SI: Workflows
 
-**Version:** doc-v1.9 | **Date:** 2026-12-13
+**Version:** doc-v1.10 | **Date:** 2026-12-13
 
 ## A. Admin teaches the bot
 ```
@@ -8,7 +8,7 @@ Sign in -> Choose knowledge space -> Upload PDF / photo / Word / Excel / MD
   -> Check file type and size
   -> Read text (OCR for photos and scans)
   -> ADMIN CHECKS AND CORRECTS THE TEXT
-  -> Split into passages -> Build .qkb -> Verify checksums
+  -> Split into passages -> Build .vkb -> Verify checksums
   -> Activate -> Update search index -> Ready for questions
 ```
 
