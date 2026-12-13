@@ -20,7 +20,7 @@ if (builder.Configuration["restore-login"] is { } loginFile)
     return await LoginCopy.RestoreAsync(source, loginFile, Required("keep-old-login"));
 }
 
-PublicDoor.Open(builder.Configuration);
+PublicDoor.Open(builder);
 
 // Passwords and answers would be readable on the network without HTTPS.
 foreach (var url in (builder.Configuration["Urls"] ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))

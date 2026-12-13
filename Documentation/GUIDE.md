@@ -62,7 +62,35 @@ Open **Teach voice**, agree to the terms, and read the suggested sentences with 
 
 Open **People**, add the person, and choose the spaces they may ask. Give them the password privately. Users can ask questions and teach their own voice. Only administrators can teach files, add people and make backups.
 
-## Open it on phones and over the internet
+## Open it on other devices on your Wi-Fi
+
+Phones and PCs on the same Wi-Fi can open the website. It is off until you turn it on, and works only while this PC is on and awake.
+
+**Prepare once**
+
+1. Open **People** and make an ordinary account for each person, also one for your own phone. Choose only the spaces that person may read.
+2. In Windows, set your Wi-Fi to **Private network**: Settings > Network & internet > Properties of the network. Do this only at home or in your own office.
+3. Run `powershell -ExecutionPolicy Bypass -File scripts\lan.ps1 -On` and allow the change. If Windows itself asks whether VThink.API may use the network, press **Cancel**.
+4. Restart VThink.SI with `powershell -ExecutionPolicy Bypass -File scripts\start.ps1 -Rebuild`. The window shows the address.
+
+**On the other device**
+
+1. Connect to the same Wi-Fi and open the address, such as `https://192.168.1.5:8606`. Type `https://` too.
+2. The first time, the device warns that the connection is not private, because this PC made the certificate itself. On your own Wi-Fi, choose **Advanced** or **Show details**, and continue.
+3. Sign in with the ordinary account. Administrator accounts work only on this PC.
+
+**If it does not open**
+
+- The address changes when this PC joins another network. See it with `powershell -ExecutionPolicy Bypass -File scripts\lan.ps1`.
+- Guest networks often keep devices apart. Use the normal Wi-Fi.
+- If the Wi-Fi is the hotspot of a phone, that phone itself may not reach this PC. Try another device on the hotspot.
+
+To close it again, use `-Off` in place of `-On`.
+
+## Open it over the internet
+
+Use this only if people must reach VThink.SI from outside your Wi-Fi.
+
 
 This is off until you turn it on. People need an account from you, and the site works only while this PC is on and awake.
 

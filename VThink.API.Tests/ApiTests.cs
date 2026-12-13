@@ -22,6 +22,7 @@ public sealed class Api : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string Password = "correct horse battery";
     public const string PublicHost = "vthink.example.ts.net";
+    public const string LanAddress = "192.168.1.5";
     public static string Connection => Environment.GetEnvironmentVariable("VTHINK_TEST_DB")
         ?? throw new InvalidOperationException("Run these tests with scripts\\test-api.ps1.");
     public List<(string Method, string Path, string Body, string Actor, string Key)> EngineCalls { get; } = [];
@@ -99,6 +100,21 @@ public sealed class Api : WebApplicationFactory<Program>, IAsyncLifetime
             }))) { BaseAddress = new($"http://{host}") };
         client.DefaultRequestHeaders.Add("X-VThink", "1");
         client.DefaultRequestHeaders.Add("X-Forwarded-For", address);
+        return client;
+    }
+
+    /// <summary>Somebody on the same Wi-Fi: arrives at the port for the local network.</summary>
+    public HttpClient Neighbour(string address = "192.168.1.20", string host = LanAddress)
+    {
+        _ = Server;
+        var client = new HttpClient(new Cookies(Server.CreateHandler(context =>
+            {
+                context.Connection.LocalPort = 8606;
+                context.Connection.LocalIpAddress = IPAddress.Parse(LanAddress);
+                context.Connection.RemoteIpAddress = IPAddress.Parse(address);
+            }))) { BaseAddress = new($"https://{host}:8606") };
+        client.DefaultRequestHeaders.Add("X-VThink", "1");
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", "127.0.0.1");  // invented
         return client;
     }
 
@@ -298,11 +314,56 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
     public async Task Public_door_knows_only_its_own_address()
     {
         await api.Reset();
-        foreach (var host in new[] { "localhost", "127.0.0.1" })
+        foreach (var host in new[] { "localhost", "127.0.0.1", "evil.example", Api.LanAddress })
             Assert.Equal(HttpStatusCode.NotFound, await Status(
                 api.Stranger("203.0.113.50", host).GetAsync("/api/status")));
-        Assert.Equal(HttpStatusCode.BadRequest, await Status(
-            api.Stranger("203.0.113.50", "evil.example").GetAsync("/api/status")));
+        // A website cannot point its own name at this PC either.
+        foreach (var host in new[] { "evil.example", Api.PublicHost, Environment.MachineName })
+            Assert.Equal(HttpStatusCode.NotFound, await Status(
+                api.Visitor().GetAsync($"http://{host}/api/status")));
+        Assert.Equal(HttpStatusCode.OK, await Status(api.Visitor().GetAsync("http://127.0.0.1/api/status")));
+    }
+
+    [Fact]
+    public async Task Neighbours_can_sign_in_and_ask_but_not_manage()
+    {
+        var admin = await api.Reset();
+        var id = await Create(admin, NewUser("u@example.com", "company"));
+        var phone = api.Neighbour();
+        var login = await phone.PostAsJsonAsync("/api/login", new { email = "u@example.com", password = Api.Password });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.Contains("secure", login.Headers.GetValues("Set-Cookie").Single());
+        // With this header a phone would refuse our own certificate for good.
+        Assert.False(login.Headers.Contains("Strict-Transport-Security"));
+        Assert.Equal(HttpStatusCode.OK, await Status(phone.PostAsJsonAsync("/api/ask",
+            new { space = "company", question = "x" })));
+        Assert.Equal(HttpStatusCode.Forbidden, await Status(phone.GetAsync("/api/admin/users")));
+        await using var db = new MySqlConnection(Api.Connection);
+        Assert.Equal("192.168.1.20", await db.ExecuteScalarAsync<string>(
+            "SELECT address FROM login_history WHERE user_id = @id AND event = 'login'", new { id }));
+
+        for (var attempt = 0; attempt < 6; attempt++)
+            Assert.Equal(HttpStatusCode.Unauthorized, await Status(api.Neighbour("192.168.1.21").PostAsJsonAsync(
+                "/api/login", new { email = "admin@example.com", password = attempt == 0 ? Api.Password : "wrong" })));
+        await api.SignIn("admin@example.com");  // not locked, and still possible on this PC
+
+        await db.ExecuteAsync("DELETE FROM login_history; DELETE FROM users;");
+        Assert.Equal(HttpStatusCode.Forbidden, await Status(phone.PostAsJsonAsync("/api/setup",
+            new { email = "x@example.com", displayName = "X", password = Api.Password })));
+    }
+
+    [Fact]
+    public async Task Local_door_is_only_for_the_local_network()
+    {
+        await api.Reset();
+        foreach (var address in new[] { "10.0.0.9", "172.16.0.9", "172.31.0.9", "192.168.1.9", "169.254.1.9" })
+            Assert.Equal(HttpStatusCode.OK, await Status(api.Neighbour(address).GetAsync("/api/status")));
+        foreach (var address in new[] { "203.0.113.9", "172.15.0.9", "172.32.0.9", "192.169.1.9", "100.64.0.9", "2001:db8::9" })
+            Assert.Equal(HttpStatusCode.NotFound, await Status(api.Neighbour(address).GetAsync("/api/status")));
+        foreach (var host in new[] { Environment.MachineName, Environment.MachineName.ToLowerInvariant() + ".local" })
+            Assert.Equal(HttpStatusCode.OK, await Status(api.Neighbour(host: host).GetAsync("/api/status")));
+        foreach (var host in new[] { "evil.example", "localhost", "192.168.1.6", Api.PublicHost })
+            Assert.Equal(HttpStatusCode.NotFound, await Status(api.Neighbour(host: host).GetAsync("/api/status")));
     }
 
     [Fact]

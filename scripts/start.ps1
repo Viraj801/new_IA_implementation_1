@@ -34,6 +34,7 @@ try {
     $engine = Start-Process (Join-Path $root '.venv\Scripts\python.exe') -ArgumentList '-m', 'AIEngine.service' `
         -WorkingDirectory $root -NoNewWindow -PassThru
     Write-Host "VThink.SI is starting at $address  (press Ctrl+C to stop)"
+    & (Join-Path $PSScriptRoot 'lan.ps1')
     if (-not $NoBrowser) {
         Start-Job { param($url) for ($i = 0; $i -lt 60; $i++) {
             try { Invoke-WebRequest "$url/api/status" -UseBasicParsing | Out-Null; Start-Process $url; return }
