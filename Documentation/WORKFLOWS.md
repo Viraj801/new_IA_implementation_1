@@ -1,6 +1,6 @@
 # VThink.SI: Workflows
 
-**Version:** doc-v1.10 | **Date:** 2026-12-13
+**Version:** doc-v1.11 | **Date:** 2026-12-13
 
 ## A. Admin teaches the bot
 ```
@@ -16,6 +16,8 @@ Sign in -> Choose knowledge space -> Upload PDF / photo / Word / Excel / MD
 ```
 Question + format (Script or Voice)
   -> API checks login and knowledge space access
+  -> Correct the spelling and simple grammar; show the corrected question
+       ("Ask as typed" skips this step)
   -> A topic that matches a section heading or a file name?
        YES -> our model chooses if several match -> show the whole section + source
        NO  -> continue
@@ -34,6 +36,20 @@ Question + format (Script or Voice)
         +--> Voice:  audio message + source
         v
   Save conversation on SSD
+```
+
+A refusal also shows up to three related questions that the files can answer.
+
+### Expected questions and prepared answers
+```
+Files or model changed
+  -> Make questions from headings and sentences of the active files
+  -> OUR MODEL answers each question
+  -> Answer comes from the same place? --- NO ---> drop the question
+       YES
+        v
+  Ask page: questions to press       Questions page (admin): question,
+  (pressing one asks the model)      answer, source, hide, add
 ```
 
 ## C. Our model is trained

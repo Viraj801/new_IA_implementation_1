@@ -1,6 +1,6 @@
 # VThink.SI: Requirements
 
-**Version:** doc-v1.10 | **Date:** 2026-12-13
+**Version:** doc-v1.11 | **Date:** 2026-12-13
 
 VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -108,3 +108,21 @@ People often type a topic, such as "technical skills" or "about Viraj", and not 
 - Data is **copied** to the new names and checked. The old folder, keys and database are removed only when the administrator asks for it.
 - Old `.qkb` bundles and old backups can still be opened. Only new names are written.
 - The blueprint, old document versions, old command log rows, exam records and people's own files and chats keep the old name.
+
+## Decisions: corrected questions, expected questions and prepared answers (doc-v1.11)
+
+**Correction of the question**
+
+- Spelling and simple grammar of a typed question are corrected before the search, in English, Hindi and Hinglish.
+- The corrected question is shown, with a button to ask exactly what was typed. A wrong correction must never be hidden.
+- A word changes only if it is unknown and one word from the approved files is clearly the closest. Numbers never change.
+- Answers are never corrected. They stay word for word as in the approved file.
+- It uses our own rules and a word list made from our own training text, not an outside service. It is not a complete grammar checker.
+
+**Expected questions and prepared answers**
+
+- VThink.SI prepares questions that people are likely to ask, from the headings and sentences of the active files.
+- Our own model answers each one. A question is kept only if the model answers it from the place the question was made from.
+- People see these questions on the Ask page, and related ones when an answer was refused. They see only questions from spaces they may use.
+- The administrator sees each question with its prepared answer and source, and can hide it or add a question.
+- When the files or the model change, everything is prepared again. Pressing a question always asks the model again, so an old answer is never shown.
