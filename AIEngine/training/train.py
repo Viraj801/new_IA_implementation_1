@@ -55,12 +55,14 @@ def prepare(version: str, start_from: str | None = None) -> None:
     make, missing = data_module.make_items, data_module.missing_items
     everyday = data_module.everyday_items
     english = rng.sample(data["en_train"], len(data["en_train"]) * 6 // 10)
-    items = make(english, rng, 0.1) + missing(english, rng, 0.25)
+    items = make(english, rng, 0.1) + missing(english, rng, 0.4)
     items += data_module.table_items(8_000, rng) + everyday(60_000, rng)
+    # Few questions with a wrong passage: those are already refused well, and more of them
+    # made the first trial refuse too many questions that do have an answer.
     for _ in range(3):  # new windows and spellings each time
-        items += make(data["hi_train"], rng, 0.4) + missing(data["hi_train"], rng, 0.8)
+        items += make(data["hi_train"], rng, 0.15) + missing(data["hi_train"], rng, 0.8)
         for key in ("hi_train", "cross_train"):
-            items += make(data[key], rng, 0.4, lambda q: to_hinglish(q, rng))
+            items += make(data[key], rng, 0.15, lambda q: to_hinglish(q, rng))
             items += missing(data[key], rng, 0.8, lambda q: to_hinglish(q, rng))
     context = Config(VOCABULARY).context
     _save_items(version, "train", items, tokenizer, context)
