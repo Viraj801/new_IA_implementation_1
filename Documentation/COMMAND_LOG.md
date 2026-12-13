@@ -21,6 +21,7 @@ To open an old version: `git show doc-v1.0:Documentation/REQUIREMENTS.md`
 | doc-v1.13 | 2026-12-13 | Public website with login, also for phones | REQUIREMENTS |
 | doc-v1.14 | 2026-12-13 | Use the local network for hosting the website, instead of the internet | REQUIREMENTS |
 | doc-v1.15 | 2026-12-13 | New chat and a list of chats for each space, as in ChatGPT and Claude | REQUIREMENTS, SERVICES |
+| doc-v1.16 | 2026-12-13 | Keep `vthink-0.1` and make it stricter | REQUIREMENTS |
 
 ## Build status
 

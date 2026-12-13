@@ -1,6 +1,6 @@
 # VThink.SI: Requirements
 
-**Version:** doc-v1.15 | **Date:** 2026-12-13
+**Version:** doc-v1.16 | **Date:** 2026-12-13
 
 VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -175,3 +175,11 @@ People often type a topic, such as "technical skills" or "about Viraj", and not 
 - Questions asked before this version appear together as one chat named "Earlier questions".
 - Every question is still answered on its own from the approved files. The model does not remember earlier questions of the chat, so "and on Sunday?" does not work as a follow-up.
 - Chats stay on the local SSD, not in MySQL.
+
+## Decisions: a stricter bot (doc-v1.16)
+
+- `vthink-0.1` stays the model in use. `vthink-0.2` is not used, because it was no clear improvement.
+- The bot must be surer before it answers. A wrong answer is worse than "no answer", so it is accepted that it refuses more questions, also some that the files do answer.
+- The setting is chosen with the practice questions only: at least 95% of the unanswerable ones refused, then the most correct answers. It is never chosen with an exam.
+- The earlier setting is written down in EXAM_RESULTS.md, so it can be put back.
+- Topics such as "technical skills", greetings and **Teach me** work as before.
