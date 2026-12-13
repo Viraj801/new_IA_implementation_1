@@ -18,7 +18,7 @@ from ..errors import ReadError
 from . import ocr, pdf_text
 from .passages import Block, build_passages, clean
 
-READER_VERSION = 2
+READER_VERSION = 3
 MB = 1024 * 1024
 MAX_FILE_BYTES = 100 * MB
 MAX_OFFICE_UNPACKED = 500 * MB
@@ -99,6 +99,7 @@ def _read_pdf(path: Path, warnings: list, details: dict) -> list[Block]:
             raise ReadError("the PDF is password protected.") from error
         raise
     blocks, ocr_pages = [], 0
+    heading, heading_page = None, 0
     with pdf:
         details["pageCount"] = len(pdf)
         if len(pdf) > MAX_PAGES:
@@ -110,9 +111,23 @@ def _read_pdf(path: Path, warnings: list, details: dict) -> list[Block]:
             readable = _is_readable(text) and not pdf_text.uses_old_font(text_page)
             letters = pdf_text.characters(text_page) if readable else []
             hindi = readable and pdf_text.DEVANAGARI.search(text)
+            large = pdf_text.large_lines(text_page) if readable else set()
             text_page.close()
             if readable and (not hindi or not ocr.available()):
-                lines = ocr.join_lines(pdf_text.plain_text(letters).splitlines())
+                lines = [line.strip() for line in pdf_text.plain_text(letters).splitlines()
+                         if line.strip()]
+                longest = max(map(len, lines), default=0)
+                # A section can continue on the next page. After that its heading is too far away.
+                if heading_page < number - 1:
+                    heading = None
+                for found, below in pdf_text.split_headings(lines, large):
+                    if found:
+                        heading, heading_page = found, number
+                        if not below:  # keep a heading that has no text of its own
+                            blocks.append(Block(found, {"page": number}, found))
+                    blocks += [Block(line, {"page": number}, heading)
+                               for line in ocr.join_lines(below, longest)]
+                lines = []
                 if hindi:
                     warnings.append(f"Page {number}: Hindi words may be split, because "
                                     "picture reading is not set up.")

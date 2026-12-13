@@ -183,9 +183,9 @@ def test_spaced_out_headings_stay_whole(tmp_path):
     # "2 Tc" puts a gap between letters, as designers often do in headings.
     path = text_pdf(tmp_path / "a.pdf", ["SWITCH) Tj T* 1.2 Tc (TECHNICAL SKILLS EDUCATION) Tj "
                                          "T* 0 Tc (Normal text stays as it was written here."])
-    text = read_document(path)["passages"][0]["text"]
-    assert "TECHNICAL SKILLS EDUCATION" in text
-    assert "Normal text stays as it was written here." in text
+    [_, passage] = read_document(path)["passages"]
+    assert passage["heading"] == "TECHNICAL SKILLS EDUCATION"
+    assert passage["text"] == "Normal text stays as it was written here."
 
 
 def test_line_end_hyphens():

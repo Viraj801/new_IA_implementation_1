@@ -23,6 +23,15 @@ To update a file, use **Replace**. To pause it, use **Turn off**.
 1. Open **Ask** and choose the same knowledge space.
 2. Choose **Script** or **Voice message**, type the question in English, Hindi or Hinglish, and press **Ask**.
 
+You can type a **question** or a **topic**:
+
+| You type | You get |
+|---|---|
+| A topic: `technical skills`, `about Viraj`, `leave policy` | The whole section with that heading, or the beginning of the file with that name |
+| A question: `How many years of experience?`, `office kab khulta hai` | One sentence from the file |
+
+Sections need headings. In Word use heading styles. In a PDF, headings in capital or larger letters are recognised. PDF files taught before version doc-v1.9 have no headings: open **Knowledge**, press **Replace** beside the file, upload it again and approve it.
+
 Always check the source shown under the answer. The bot copies a sentence from your file, but it can choose the wrong sentence.
 If it misses something it should know, use words from the file, or link words with the same meaning under **Knowledge**.
 

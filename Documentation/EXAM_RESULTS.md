@@ -23,6 +23,10 @@ What this means:
 
 The next model must be improved with new practice questions, never with the exam. Its mistakes have now been seen, so a fair test of the next model also needs new exam questions, written before that training.
 
+### The same model after doc-v1.9
+
+Counting the file name for every section changed the search, so the exam was run again to look for harm: 55 of 60 correct answers, as before, and 52 of 60 correct refusals (87%). The target of 95% is still missed. This second result is less trustworthy, because the mistakes of the first run had been seen. No setting was changed because of it.
+
 ## Acceptance check with the real model
 
 The real API, login database, engine and model ran together on temporary files and accounts: 36 of 37 checks passed. The other one was `lift ki service kab hoti hai`, which was refused although the file had the answer. The same question in English was answered.

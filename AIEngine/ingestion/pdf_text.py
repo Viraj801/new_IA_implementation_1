@@ -22,6 +22,7 @@ OLD_FONTS = re.compile(r"kruti|krdev|devlys|chanakya|shusha|shivaji|walkman|agra
 MAX_SIGN_GAP = 0.25  # part of the letter height
 SPACED_OUT = 0.05    # letters of normal text almost touch
 EXTRA_GAP = 0.1      # a real space is at least this much wider than the letter gap
+LARGER = 1.2         # a heading is at least this much larger than normal text
 LINE_HYPHENS = "\x02\ufffe"  # how the PDF library reports a hyphen at the end of a line
 
 
@@ -55,6 +56,49 @@ def characters(text_page) -> list[tuple[str, str]]:
             _remove_false_spaces(text_page, found[start:end])
             start = end
     return [(character, before) for character, before, _, _ in found]
+
+
+def large_lines(text_page) -> set[str]:
+    """Lines in clearly larger letters than the rest of the page, without their spaces."""
+    lines, sizes = [("", [])], []
+    for index in range(text_page.count_chars()):
+        character = chr(raw.FPDFText_GetUnicode(text_page, index))
+        if character in "\r\n":
+            lines.append(("", []))
+        elif not character.isspace():
+            size = raw.FPDFText_GetFontSize(text_page, index)
+            sizes.append(size)
+            lines[-1] = (lines[-1][0] + character, lines[-1][1] + [size])
+    usual = median(sizes) if sizes else 0
+    return {text for text, found in lines if found and median(found) >= LARGER * usual}
+
+
+def is_heading(line: str, large: set[str]) -> bool:
+    """A short line in capital or larger letters, for example "TECHNICAL SKILLS"."""
+    if len(line.split()) > 10 or line.endswith((".", ",", ";", "।")) \
+            or sum(character.isalpha() for character in line) < 4:
+        return False
+    if "".join(line.split()) in large:
+        return True
+    return line.isupper() and not re.search(r"[\d@/|=]", line) \
+        and any(len(word) >= 5 for word in re.findall(r"\w+", line))
+
+
+def split_headings(lines: list[str], large: set[str]) -> list[tuple[str | None, list[str]]]:
+    """Each heading with the lines below it. The first part has no heading of its own."""
+    marks = [is_heading(line, large) for line in lines]
+    parts: list[tuple[str | None, list[str]]] = [(None, [])]
+    for place, line in enumerate(lines):
+        start = end = place  # many such lines together are ordinary text in capitals
+        while start and marks[start - 1]:
+            start -= 1
+        while end + 1 < len(lines) and marks[end + 1]:
+            end += 1
+        if marks[place] and end - start < 2:
+            parts.append((line, []))
+        else:
+            parts[-1][1].append(line)
+    return parts
 
 
 def _remove_false_spaces(text_page, line: list[list]) -> None:

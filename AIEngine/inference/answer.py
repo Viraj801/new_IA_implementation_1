@@ -4,6 +4,8 @@ The model reads each passage found by search and chooses the sentence that answe
 question, or "no answer". The reply is then written by copying that sentence exactly, so
 it can be the wrong sentence but never an invented one. Text inside documents is only
 ever something to choose from; it cannot change these rules.
+
+A topic such as "technical skills" gets the whole matching section instead, see topics.py.
 """
 import re
 from dataclasses import dataclass, field
@@ -17,6 +19,7 @@ from ..retrieval import SearchEngine
 from ..retrieval.search import Result
 from ..retrieval.words import words
 from .prompt import build_prompt
+from .topics import Section, find_sections
 
 PASSAGES = 4
 DEFAULT_DECISION = {"model": 1.0, "coverage": 0.0, "least": 0.0, "least_coverage": 0.2}
@@ -47,6 +50,11 @@ class Answerer:
 
     def ask(self, space_id: str, question: str) -> Answer:
         question = " ".join(question.split())[:500]
+        sections = find_sections(question, self.engine.passages(space_id))
+        if sections:
+            section = self.choose_section(question, sections)
+            return Answer(True, section.text, [source(section.passages[0])],
+                          model_version=self.checkpoint.version)
         results = self.engine.search(space_id, question, PASSAGES)
         candidates = self.candidates(question, results)
         if not candidates:
@@ -68,6 +76,17 @@ class Answerer:
             f"- {c.sentence} ({c.result.passage['fileName']})" for c in chosen)
         return Answer(True, text, [source(c.result.passage) for c in chosen],
                       conflict=bool(rivals), model_version=self.checkpoint.version)
+
+    def choose_section(self, question: str, sections: list[Section]) -> Section:
+        """When several sections match equally, the model chooses one."""
+        if len(sections) == 1:
+            return sections[0]
+        results = [Result(section.passages[0], 0.0, 1.0, []) for section in sections[:PASSAGES]]
+        margins = {id(candidate.result): candidate.margin
+                   for candidate in self.candidates(question, results)}
+        best = max(range(len(results)),
+                   key=lambda n: margins.get(id(results[n]), float("-inf")))
+        return sections[best]
 
     def score(self, candidate: Candidate) -> float:
         return self.decision["model"] * candidate.margin \

@@ -83,10 +83,13 @@ def read_image(image: Image.Image) -> tuple[list[str], float]:
     return ["\n".join(join_lines(found)) for found in paragraphs.values()], average
 
 
-def join_lines(lines: list[str]) -> list[str]:
-    """Undo line wrapping. A clearly short line is treated as a heading or an ending."""
+def join_lines(lines: list[str], longest: int = 0) -> list[str]:
+    """Undo line wrapping. A clearly short line is treated as a heading or an ending.
+
+    longest is the longest line of the whole page, when only a part of it is given.
+    """
     lines = [line.strip() for line in lines if line.strip()]
-    longest = max(map(len, lines), default=0)
+    longest = max([longest, *map(len, lines)])
     known = {word.lower() for line in lines for word in re.findall(r"\w+", line)}
     result: list[str] = []
     previous = ""

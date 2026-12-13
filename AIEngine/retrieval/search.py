@@ -15,7 +15,7 @@ from ..windows import replace
 from .bm25 import Bm25
 from .words import Word, words
 
-INDEX_VERSION = 1
+INDEX_VERSION = 2
 SYNONYM_WEIGHT = 0.8
 
 
@@ -144,7 +144,8 @@ class SearchEngine:
                 passages += [{**passage, "bundleId": info.bundle_id,
                               "bundleVersion": info.version,
                               "documentId": document["documentId"],
-                              "fileName": document["fileName"], "number": number}
+                              "fileName": document["fileName"], "number": number,
+                              "title": info.metadata["title"]}
                              for number, passage in enumerate(extracted["passages"], 1)]
         saved = {"space": space_id, "fingerprint": fingerprint, "passages": passages}
         if self.store.ledger:
@@ -154,9 +155,16 @@ class SearchEngine:
         return self._remember(space_id, fingerprint, passages)
 
     def _remember(self, space_id: str, fingerprint: list, passages: list[dict]):
-        index = Bm25([words(f"{p.get('heading', '')}\n{p['text']}") for p in passages])
+        # Every part of "Viraj Resume" is about Viraj, even where the name is not repeated.
+        index = Bm25([words(f"{file_label(p)}\n{p.get('heading', '')}\n{p['text']}")
+                      for p in passages])
         self._loaded[space_id] = (fingerprint, passages, index)
         return self._loaded[space_id]
+
+
+def file_label(passage: dict) -> str:
+    """The title and file name, which say what the whole file is about."""
+    return f"{passage['title']} {Path(passage['fileName']).stem}"
 
 
 def _same(first: Word, second: Word) -> bool:
