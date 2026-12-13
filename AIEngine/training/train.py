@@ -42,6 +42,7 @@ def folder() -> Path:
 # ---- Prepare ----
 
 def prepare(version: str, start_from: str | None = None) -> None:
+    _stay_awake()
     started, rng = time.time(), random.Random(7)
     data = data_module.load_all(folder())
     (folder() / version).mkdir(exist_ok=True)

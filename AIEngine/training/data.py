@@ -7,6 +7,7 @@ import json
 import random
 import re
 import zipfile
+from array import array
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -193,14 +194,15 @@ def _value(rng: random.Random) -> str:
 
 def encode_items(items: list[Item], tokenizer: Tokenizer, context: int) -> dict[str, np.ndarray]:
     """Store all examples in flat arrays, which use little memory."""
-    tokens, marks, starts, targets = [], [], [0], []
+    # Python lists of this many numbers would need several gigabytes.
+    tokens, marks, starts, targets = array("H"), array("B"), [0], []
     for item in items:
         prompt = build_prompt(tokenizer, item.question, "\n".join(item.sentences),
                               item.heading, context)
         if not prompt.sentences or item.target >= len(prompt.positions):
             continue
-        tokens += prompt.tokens
-        marks += prompt.marks
+        tokens.extend(prompt.tokens)
+        marks.extend(prompt.marks)
         starts.append(len(tokens))
         targets.append(prompt.positions[item.target] if item.target >= 0 else -1)
     return {"tokens": np.array(tokens, np.uint16), "marks": np.array(marks, np.uint8),
