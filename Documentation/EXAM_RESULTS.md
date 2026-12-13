@@ -1,5 +1,38 @@
 # VThink.SI: Exam results
 
+## Model `vthink-0.2`, 2026-12-13
+
+**Both targets were missed, and the model is no clear improvement. `vthink-0.1` stays in use.**
+
+It continued from `vthink-0.1` with new examples in which the answer is missing (247,537 examples, 2 rounds, about 5 hours). A short trial before it lost more correct answers than the rule of 3 points allowed. The administrator was told this and approved the full training anyway.
+
+The exam is new (`exam-2`): 60 questions with an answer in the files and 60 without. It was written before the training examples. Each model took it once, with settings chosen earlier from practice questions only.
+
+| `vthink-0.2` | Correct answers | Wrong sentence | Wrongly refused | Correct refusals |
+|---|---|---|---|---|
+| English | 11 of 20 | 0 | 9 | 18 of 20 |
+| Hindi | 15 of 20 | 2 | 3 | 16 of 20 |
+| Hinglish | 8 of 20 | 1 | 11 | 20 of 20 |
+| **All** | **34 of 60 (57%)** | 3 | 23 | **54 of 60 (90%)** |
+| Target | 80%: **missed** | | | 95%: **missed** |
+| Search only, no model | 42 of 60 | 2 | 16 | 53 of 60 |
+
+| `vthink-0.1`, same exam | Correct answers | Wrong sentence | Wrongly refused | Correct refusals |
+|---|---|---|---|---|
+| English | 15 of 20 | 1 | 4 | 13 of 20 |
+| Hindi | 18 of 20 | 2 | 0 | 13 of 20 |
+| Hinglish | 14 of 20 | 3 | 3 | 16 of 20 |
+| **All** | **47 of 60 (78%)** | 6 | 7 | **42 of 60 (70%)** |
+| Search only, no model | 50 of 60 | 4 | 6 | 33 of 60 |
+
+What this means:
+
+- **The better refusals of 0.2 come mostly from a stricter setting, not from better understanding.** On the 168 practice questions, both models set to refuse at least 95% gave 56 of 84 correct answers: 0.2 refused 95% and 0.1 refused 96%. This setting of 0.1 was only calculated, not saved, and not tried on the exam.
+- With its own setting, 0.2 gave fewer correct answers than search alone (34 against 42) for about the same refusals (54 against 53).
+- `vthink-0.1` scored lower on this exam than on the first one (78% and 70%, against 92% and 82%). The first exam was easier, or kinder by chance. The new numbers are a more careful guide.
+- The self-test during training barely moved after the first 2,000 of 15,472 steps, except for everyday rules made by our own generator (55% to 96% answered). That gain did not carry over to the exam. More of the same training is unlikely to help.
+- The mistakes were not looked at, and no setting was changed after the exam.
+
 ## Model `qkey-0.1`, 2026-12-13
 
 Since doc-v1.10 this model is called `vthink-0.1`. It is the same model.
