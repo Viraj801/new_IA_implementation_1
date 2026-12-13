@@ -103,3 +103,26 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
 .ask input:not([type=checkbox]) { flex: 1; width: auto; min-width: 12rem; background: var(--card); padding: .7rem .9rem; }
 .bar { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: .5rem; padding: .75rem 0; background: var(--page); border-top: 1px solid var(--line); }
 .editor { display: flex; flex-direction: column; gap: .75rem; flex: 1; min-width: 0; }
+
+main.wide { max-width: 76rem; }
+.with-chats { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 2rem; align-items: start; }
+.chat h1 { overflow-wrap: anywhere; }
+.chats { position: sticky; top: 1rem; display: flex; flex-direction: column; gap: 1rem; max-height: calc(100vh - 2rem); }
+.chats nav { display: flex; flex-direction: column; gap: .5rem; min-height: 0; }
+.chats h2 { font-size: .925rem; color: var(--soft); }
+.chats ul { list-style: none; margin: 0; padding: 3px; overflow-y: auto; }
+.chats li { border-radius: .5rem; }
+.chats li.open { background: var(--tint); }
+.chats li form { padding: .4rem; }
+.chats li .row { padding: 0 .4rem .3rem; }
+.chat-name { display: block; width: 100%; border: 0; background: none; text-align: left; overflow: hidden; text-overflow: ellipsis; padding: .5rem .7rem; }
+.chat-name:hover:not(:disabled) { background: var(--tint); }
+.new-chat { flex: 1; }
+.show-chats { display: none; }
+@media (max-width: 48rem) {
+  .with-chats { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .chats { position: static; max-height: none; }
+  .show-chats { display: block; }
+  .chats:not(.shown) nav { display: none; }
+  .chats ul { max-height: 50vh; }
+}

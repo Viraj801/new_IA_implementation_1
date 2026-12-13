@@ -79,7 +79,7 @@ export function App() {
           ))}
         </nav>
       </header>
-      <main>
+      <main className={page === 'ask' ? 'wide' : undefined}>
         {page === 'ask' && <Chat me={me} onTeach={() => setPage('knowledge')} />}
         {page === 'knowledge' && <Knowledge />}
         {page === 'questions' && <Questions spaces={me.spaces} />}

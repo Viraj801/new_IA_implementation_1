@@ -79,10 +79,8 @@ def test_conversations_stay_with_their_user(client, monkeypatch):
     for user, question in ((1, "known"), (1, "unknown"), (2, "other")):
         client.post("/ask", json={"space": "company", "question": question, "userId": user})
 
-    def history(**params):
-        return [r["question"] for r in client.get("/history", params=params).json()]
-    assert sorted(history(space="company", userId=1)) == ["known", "unknown"]
-    assert history(space="personal", userId=1) == []
+    assert len(client.get("/chats", params={"space": "company", "userId": 1}).json()) == 2
+    assert client.get("/chats", params={"space": "personal", "userId": 1}).json() == []
     refused = client.get("/knowledge/spaces/company/unanswered").json()
     assert {r["question"] for r in refused} == {"unknown", "other"}
     assert set(refused[0]) == {"timeUtc", "question", "reason"}
@@ -120,8 +118,9 @@ def test_corrected_and_expected_questions(client, monkeypatch):
     assert "understood" not in ask("gym opnes", asTyped=True)
     refused = ask("gym 1999")
     assert not refused["answered"] and gym in refused["suggestions"]
-    history = client.get("/history", params={"space": "company", "userId": 1}).json()
-    assert [item.get("understood") for item in history].count("Gym opens") == 1
+    chat = ask("gym opnes")["chat"]
+    [kept] = client.get("/history", params={"space": "company", "userId": 1, "chat": chat}).json()
+    assert kept["understood"] == "Gym opens"
     assert client.post(url, json={"question": gym, "action": "hide"}).status_code == 200
     assert gym not in client.get("/expected", params={"space": "company"}).json()["questions"]
     assert client.post(url, json={"question": gym, "action": "erase"}).status_code == 422

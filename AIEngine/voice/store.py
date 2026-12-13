@@ -193,6 +193,11 @@ class VoiceStore:
             return None
         return next(self.messages.glob(f"*/user_{int(listener)}/{key}.wav"), None)
 
+    def forget(self, listener: int, key: str) -> None:
+        """Remove one voice message, because its chat was deleted."""
+        if path := self.message_path(listener, key):
+            path.unlink(missing_ok=True)
+
     def plan(self, voice: int, words: list[Spoken]) -> tuple[list[Piece], list[str]]:
         """Cover the text with as few recorded pieces as possible; fewer joins sound better."""
         recordings, index = self._recordings(voice), self._index(voice)

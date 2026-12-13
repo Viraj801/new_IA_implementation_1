@@ -20,7 +20,7 @@ To update a file, use **Replace**. To pause it, use **Turn off**.
 
 ## Ask a question
 
-1. Open **Ask** and choose the same knowledge space.
+1. Open **Ask** and choose the same knowledge space on the left.
 2. Choose **Script** or **Voice message**, type the question in English, Hindi or Hinglish, and press **Ask**.
 
 Press one of the **Questions you can ask**, or type a **question** or a **topic**. Spelling mistakes are corrected: the page shows what it understood, and **Ask exactly as typed** skips the correction.
@@ -34,6 +34,10 @@ Sections need headings. In Word use heading styles. In a PDF, headings in capita
 
 Always check the source shown under the answer. The bot copies a sentence from your file, but it can choose the wrong sentence.
 If it misses something it should know, use words from the file, or link words with the same meaning under **Knowledge**.
+
+**Chats:** press **+ New chat** for a new subject. Your earlier chats of that space are listed under **Recent chats**; on a phone, press **Chats** to see them. Open one to continue it, or to **Rename** or **Delete** it. Only you can see your chats.
+
+Write every question in full. The bot does not use earlier questions of the chat, so "and on Sunday?" does not work.
 
 Say **Hi** or ask **what can you do** to see what a space can answer.
 

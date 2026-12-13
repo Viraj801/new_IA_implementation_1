@@ -192,7 +192,7 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
     {
         await api.Reset();
         var visitor = api.Visitor();
-        foreach (var path in new[] { "/api/me", "/api/history?space=company", "/api/admin/users",
+        foreach (var path in new[] { "/api/me", "/api/chats?space=company", "/api/history?space=company&chat=earlier", "/api/admin/users",
             "/api/admin/knowledge/bundles" })
             Assert.Equal(HttpStatusCode.Unauthorized, await Status(visitor.GetAsync(path)));
         Assert.Equal(HttpStatusCode.Unauthorized, await Status(
@@ -233,9 +233,27 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
         foreach (var space in new[] { "personal", "COMPANY", "", null })
             Assert.Equal(HttpStatusCode.Forbidden, await Status(
                 user.PostAsJsonAsync("/api/ask", new { space, question = "x" })));
-        Assert.Equal(HttpStatusCode.Forbidden, await Status(user.GetAsync("/api/history?space=personal")));
-        Assert.Equal(HttpStatusCode.OK, await Status(user.GetAsync("/api/history?space=company&userId=1")));
-        Assert.EndsWith($"history?space=company&userId={id}", api.EngineCalls.Last().Path);
+        Assert.Equal(HttpStatusCode.Forbidden, await Status(user.GetAsync("/api/history?space=personal&chat=earlier")));
+        const string chat = "chat_0123456789ab";
+        foreach (var (method, path, expected) in new[] {
+            ("GET", $"/history?space=company&chat={chat}&userId=1", $"/history?space=company&userId={id}&chat={chat}"),
+            ("GET", "/chats?space=company&userId=1", $"/chats?space=company&userId={id}"),
+            ("DELETE", $"/chats/{chat}?space=company&userId=1", $"/chats/{chat}?space=company&userId={id}") })
+        {
+            Assert.Equal(HttpStatusCode.OK, await Status(user.SendAsync(new(new(method), "/api" + path))));
+            Assert.Equal((method, expected), (api.EngineCalls.Last().Method, api.EngineCalls.Last().Path));
+            Assert.Equal(HttpStatusCode.Forbidden, await Status(user.SendAsync(
+                new(new(method), "/api" + path.Replace("company", "personal")))));
+        }
+        foreach (var (space, title, name, expected) in new[] { ("company", " Leave ", chat, 200), ("company", " ", chat, 400),
+            ("company", new string('x', 81), chat, 400), ("personal", "Leave", chat, 403), ("company", "Leave", "..%2fask", 404) })
+            Assert.Equal(expected, (int)await Status(user.PutAsJsonAsync($"/api/chats/{name}",
+                new { space, title, userId = 1 })));
+        Assert.Contains($"\"userId\":{id},\"title\":\"Leave\"", api.EngineCalls.Last().Body);
+        await user.PostAsJsonAsync("/api/ask", new { space = "company", question = "x", chat });
+        Assert.Contains($"\"chat\":\"{chat}\"", api.EngineCalls.Last().Body);
+        Assert.Equal(HttpStatusCode.NotFound, await Status(user.PostAsJsonAsync("/api/ask",
+            new { space = "company", question = "x", chat = "chat_1&userId=1" })));
         Assert.Equal(HttpStatusCode.Forbidden, await Status(user.GetAsync("/api/expected?space=personal")));
         Assert.Equal(HttpStatusCode.OK, await Status(user.GetAsync("/api/expected?space=company")));
         Assert.Equal("/expected?space=company", api.EngineCalls.Last().Path);
@@ -268,7 +286,7 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
         Assert.NotEmpty(login.Headers.GetValues("Strict-Transport-Security"));
         Assert.Equal(HttpStatusCode.OK, await Status(phone.PostAsJsonAsync("/api/ask",
             new { space = "company", question = "x" })));
-        Assert.Equal(HttpStatusCode.Forbidden, await Status(phone.GetAsync("/api/history?space=personal")));
+        Assert.Equal(HttpStatusCode.Forbidden, await Status(phone.GetAsync("/api/history?space=personal&chat=earlier")));
         await using var db = new MySqlConnection(Api.Connection);
         Assert.Equal("203.0.113.20", await db.ExecuteScalarAsync<string>(
             "SELECT address FROM login_history WHERE user_id = @id AND event = 'login'", new { id }));

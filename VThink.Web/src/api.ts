@@ -67,6 +67,8 @@ export interface Prompts { prompts: string[]; starters: string[]; total: number;
 export interface VoiceSummary {
   voiceId: number; name: string; inUse: boolean; minutes: number; wordCount: number;
 }
+export interface ChatAnswer extends Answer { chat: string }
+export interface ChatSummary { chat: string; title: string; timeUtc: string }
 export interface HistoryItem extends Answer { timeUtc: string; question: string }
 export interface Bundle {
   bundleId: string; spaceId: string; title: string; version: number;

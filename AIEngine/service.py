@@ -65,7 +65,8 @@ def create_app(root: Path, key: str, sharing: Sharing | None = None) -> FastAPI:
     app.include_router(knowledge.routes(store, drafts, engine))
     app.include_router(voice.routes(voices, passages=engine.passages))
     app.include_router(answer.routes(ConversationStore(store.root), answer.Bot(store.root, engine),
-                                     speak=voices.speak, teach=drafts.teach,
+                                     speak=voices.speak, forget=voices.forget,
+                                     teach=drafts.teach,
                                      suggestions=SuggestionStore(store.root)))
     app.include_router(backup.routes(BackupStore(store)))
     app.include_router(network.routes(sharing))

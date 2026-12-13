@@ -28,7 +28,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Answer"
+                  "$ref": "#/components/schemas/ChatAnswer"
                 }
               }
             }
@@ -153,6 +153,16 @@
               "type": "integer",
               "title": "Userid"
             }
+          },
+          {
+            "name": "chat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(earlier|chat_[0-9a-f]{12})$",
+              "title": "Chat"
+            }
           }
         ],
         "responses": {
@@ -166,6 +176,203 @@
                     "$ref": "#/components/schemas/HistoryItem"
                   },
                   "title": "Response History History Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats": {
+      "get": {
+        "tags": [
+          "answer"
+        ],
+        "summary": "Chats",
+        "operationId": "chats_chats_get",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Space"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Userid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Chat"
+                  },
+                  "title": "Response Chats Chats Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats/{chat}": {
+      "put": {
+        "tags": [
+          "answer"
+        ],
+        "summary": "Rename",
+        "operationId": "rename_chats__chat__put",
+        "parameters": [
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(earlier|chat_[0-9a-f]{12})$",
+              "title": "Chat"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Rename"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "answer"
+        ],
+        "summary": "Delete",
+        "operationId": "delete_chats__chat__delete",
+        "parameters": [
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(earlier|chat_[0-9a-f]{12})$",
+              "title": "Chat"
+            }
+          },
+          {
+            "name": "space",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Space"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Userid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
                 }
               }
             }
@@ -700,7 +907,81 @@
   },
   "components": {
     "schemas": {
-      "Answer": {
+      "AskRequest": {
+        "properties": {
+          "space": {
+            "type": "string",
+            "title": "Space"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "userId": {
+            "type": "integer",
+            "title": "Userid"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "script",
+              "voice"
+            ],
+            "title": "Format",
+            "default": "script"
+          },
+          "asTyped": {
+            "type": "boolean",
+            "title": "Astyped",
+            "default": false
+          },
+          "chat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(earlier|chat_[0-9a-f]{12})$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "space",
+          "question",
+          "userId"
+        ],
+        "title": "AskRequest"
+      },
+      "Chat": {
+        "properties": {
+          "chat": {
+            "type": "string",
+            "title": "Chat"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "timeUtc": {
+            "type": "string",
+            "title": "Timeutc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chat",
+          "title",
+          "timeUtc"
+        ],
+        "title": "Chat"
+      },
+      "ChatAnswer": {
         "properties": {
           "answered": {
             "type": "boolean",
@@ -734,6 +1015,10 @@
             },
             "type": "array",
             "title": "Suggestions"
+          },
+          "chat": {
+            "type": "string",
+            "title": "Chat"
           }
         },
         "type": "object",
@@ -741,48 +1026,10 @@
           "answered",
           "text",
           "sources",
-          "conflict"
+          "conflict",
+          "chat"
         ],
-        "title": "Answer"
-      },
-      "AskRequest": {
-        "properties": {
-          "space": {
-            "type": "string",
-            "title": "Space"
-          },
-          "question": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 1,
-            "title": "Question"
-          },
-          "userId": {
-            "type": "integer",
-            "title": "Userid"
-          },
-          "format": {
-            "type": "string",
-            "enum": [
-              "script",
-              "voice"
-            ],
-            "title": "Format",
-            "default": "script"
-          },
-          "asTyped": {
-            "type": "boolean",
-            "title": "Astyped",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "space",
-          "question",
-          "userId"
-        ],
-        "title": "AskRequest"
+        "title": "ChatAnswer"
       },
       "Dismiss": {
         "properties": {
@@ -1078,6 +1325,32 @@
           "action"
         ],
         "title": "QuestionChange"
+      },
+      "Rename": {
+        "properties": {
+          "space": {
+            "type": "string",
+            "title": "Space"
+          },
+          "userId": {
+            "type": "integer",
+            "title": "Userid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "space",
+          "userId",
+          "title"
+        ],
+        "title": "Rename"
       },
       "Source": {
         "properties": {

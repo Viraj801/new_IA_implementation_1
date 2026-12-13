@@ -244,8 +244,13 @@ def test_voice_through_the_service(tmp_path, monkeypatch):
     assert client.get(url, params={"userId": 4}).content[:4] == b"RIFF"
     assert client.get(url, params={"userId": 5}).status_code == 404
     assert "disagree" in ask("conflict")["voice"]["problem"]
-    history = client.get("/history", params={"space": "company", "userId": 4}).json()
-    assert message in [turn["voice"].get("messageId") for turn in history]
+    asked = ask()
+    key, chat = asked["voice"]["messageId"], {"space": "company", "userId": 4}
+    [turn] = client.get("/history", params={**chat, "chat": asked["chat"]}).json()
+    assert turn["voice"]["messageId"] == key
+    assert client.delete(f"/chats/{asked['chat']}", params=chat).status_code == 200
+    assert client.get(f"/voice/messages/{key}", params={"userId": 4}).status_code == 404
+    assert client.get(url, params={"userId": 4}).status_code == 200  # of another chat
     assert client.post("/knowledge/voices/off").status_code == 200
     assert client.delete("/knowledge/voices/1").status_code == 200
     assert client.get("/voice/1").json() == {"exists": False, "consent": CONSENT}
