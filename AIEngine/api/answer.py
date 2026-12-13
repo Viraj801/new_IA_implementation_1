@@ -16,6 +16,7 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     userId: int
     format: Literal["script", "voice"] = "script"
+    asTyped: bool = False  # do not correct the question
 
 
 class Source(TypedDict):
@@ -41,6 +42,8 @@ class Answer(TypedDict):
     sources: list[Source]
     conflict: bool
     voice: NotRequired[VoiceResult]
+    understood: NotRequired[str]      # the corrected question
+    suggestions: NotRequired[list[str]]  # after a refusal: questions the files can answer
 
 
 class HistoryItem(Answer):
@@ -52,6 +55,30 @@ class Unanswered(TypedDict):
     timeUtc: str
     question: str
     reason: str | None
+
+
+class Expected(TypedDict):
+    ready: bool  # false while more questions are being prepared
+    questions: list[str]
+
+
+class PreparedAnswer(TypedDict):
+    question: str
+    answered: bool
+    text: str
+    sources: list[Source]
+    hidden: bool
+    added: bool  # typed by an administrator
+
+
+class PreparedAnswers(TypedDict):
+    ready: bool
+    items: list[PreparedAnswer]
+
+
+class QuestionChange(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    action: Literal["hide", "show", "add", "remove"]
 
 
 class NotReady(Problem):
@@ -74,7 +101,7 @@ class Bot:
     """Loads the active model when first needed, and again when it changes."""
     def __init__(self, root: Path, search):
         self.root, self.search = root, search
-        self._answerer = None
+        self._answerer = self._expected = None
         self._lock = threading.Lock()
 
     def models(self):
@@ -90,6 +117,13 @@ class Bot:
                 self._answerer = Answerer(self.search, models.load(version))
             return self._answerer
 
+    def expected(self):
+        from ..inference.expected import ExpectedQuestions
+        with self._lock:
+            if self._expected is None:
+                self._expected = ExpectedQuestions(self.root, self.answerer)
+            return self._expected
+
 
 def routes(conversations: ConversationStore, bot: Bot,
            speak: Callable[[int, str], VoiceResult]) -> APIRouter:
@@ -98,9 +132,11 @@ def routes(conversations: ConversationStore, bot: Bot,
 
     @router.post("/ask", responses={503: {"model": NotReady}})
     def ask(request: AskRequest) -> Answer:
-        answer = bot.answerer().ask(request.space, request.question)
+        answer = bot.answerer().ask(request.space, request.question, request.asTyped)
         result = {"answered": answer.answered, "text": answer.text, "sources": answer.sources,
                   "conflict": answer.conflict}
+        if answer.understood:
+            result["understood"] = answer.understood
         if request.format == "voice":
             result["voice"] = {"problem": "The files disagree, so compare them as text.",
                                "missing": []} if answer.conflict \
@@ -108,7 +144,15 @@ def routes(conversations: ConversationStore, bot: Bot,
         conversations.add(request.userId, {
             "space": request.space, "question": request.question, **result,
             "reason": answer.reason, "modelVersion": answer.model_version})
+        if not answer.answered:
+            result["suggestions"] = bot.expected().related(
+                request.space, answer.understood or request.question)
         return result
+
+    @router.get("/expected", responses={503: {"model": NotReady}})
+    def expected(space: str) -> Expected:
+        ready, questions = bot.expected().shown(space)
+        return {"ready": ready, "questions": questions}
 
     @router.get("/history")
     def history(space: str, userId: int) -> list[HistoryItem]:
@@ -131,5 +175,19 @@ def routes(conversations: ConversationStore, bot: Bot,
     @router.get("/knowledge/spaces/{space}/unanswered")
     def unanswered(space: str) -> list[Unanswered]:
         return conversations.unanswered(space)
+
+    @router.get("/knowledge/spaces/{space}/questions", responses={503: {"model": NotReady}})
+    def prepared(space: str) -> PreparedAnswers:
+        ready, items = bot.expected().look(space)
+        hidden = bot.expected().hidden(space)
+        return {"ready": ready, "items": [
+            {"question": item.question, "answered": item.answer.answered, "text": item.answer.text,
+             "sources": item.answer.sources, "hidden": item.question in hidden,
+             "added": item.added} for item in items]}
+
+    @router.post("/knowledge/spaces/{space}/questions")
+    def change_question(space: str, request: QuestionChange) -> Done:
+        bot.expected().change(space, request.question, request.action)
+        return DONE
 
     return router

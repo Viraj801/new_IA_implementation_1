@@ -6,9 +6,10 @@ it can be the wrong sentence but never an invented one. Text inside documents is
 ever something to choose from; it cannot change these rules.
 
 A topic such as "technical skills" gets the whole matching section instead, see topics.py.
+Spelling and simple grammar of the question are corrected first, see correct.py.
 """
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import torch
 
@@ -18,6 +19,7 @@ from ..neural_network.transformer import PAD
 from ..retrieval import SearchEngine
 from ..retrieval.search import Result
 from ..retrieval.words import words
+from .correct import Corrector
 from .prompt import build_prompt
 from .topics import Section, find_sections
 
@@ -41,15 +43,29 @@ class Answer:
     reason: str = ""  # why there is no answer, for the admin
     conflict: bool = False
     model_version: str = ""
+    understood: str | None = None  # the corrected question, when something was corrected
 
 
 class Answerer:
     def __init__(self, engine: SearchEngine, checkpoint: Checkpoint):
         self.engine, self.checkpoint = engine, checkpoint
         self.decision = {**DEFAULT_DECISION, **checkpoint.decision}
+        self._correctors: dict[str, Corrector] = {}
 
-    def ask(self, space_id: str, question: str) -> Answer:
+    def ask(self, space_id: str, question: str, as_typed: bool = False) -> Answer:
         question = " ".join(question.split())[:500]
+        understood = None if as_typed else self.corrector(space_id).correct(question)
+        return replace(self._answer(space_id, understood or question), understood=understood)
+
+    def corrector(self, space_id: str) -> Corrector:
+        """Made again when the files or the words with the same meaning have changed."""
+        passages, synonyms = self.engine.passages(space_id), self.engine.synonyms(space_id)
+        made = self._correctors.get(space_id)
+        if made is None or made.passages is not passages or made.synonyms != synonyms:
+            made = self._correctors[space_id] = Corrector(passages, synonyms)
+        return made
+
+    def _answer(self, space_id: str, question: str) -> Answer:
         sections = find_sections(question, self.engine.passages(space_id))
         if sections:
             section = self.choose_section(question, sections)

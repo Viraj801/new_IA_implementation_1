@@ -7,7 +7,7 @@ public static class ChatEndpoints
 {
     internal const string NoAccess = "You do not have access to this knowledge space.";
 
-    private sealed record AskRequest(string? Space, string? Question, string? Format);
+    private sealed record AskRequest(string? Space, string? Question, string? Format, bool AsTyped = false);
 
     public static void MapChat(this IEndpointRouteBuilder app)
     {
@@ -40,7 +40,7 @@ public static class ChatEndpoints
                 return Problem.Of(NoAccess, 403);
             await engine.ForwardAsync(context, HttpMethod.Post, "ask",
                 JsonContent.Create(new { space = request.Space, question, userId = user.Id,
-                    format = request.Format == "voice" ? "voice" : "script" }));
+                    format = request.Format == "voice" ? "voice" : "script", asTyped = request.AsTyped }));
             return Results.Empty;
         }).RequireRateLimiting("ask");
 
@@ -52,6 +52,17 @@ public static class ChatEndpoints
                 return Problem.Of(NoAccess, 403);
             await engine.ForwardAsync(context, HttpMethod.Get,
                 $"history?space={Uri.EscapeDataString(space!)}&userId={user.Id}", null);
+            return Results.Empty;
+        });
+
+        // Questions made from approved files, so the same access rule applies as for asking.
+        signedIn.MapGet("/expected", async (string? space, AuthDatabase database, EngineClient engine,
+            HttpContext context) =>
+        {
+            if (!await MayUseAsync(database, context.SignedInUser(), space))
+                return Problem.Of(NoAccess, 403);
+            await engine.ForwardAsync(context, HttpMethod.Get,
+                $"expected?space={Uri.EscapeDataString(space!)}", null);
             return Results.Empty;
         });
     }

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { api, messageOf, type Answer, type HistoryItem, type Me, type Source } from './api';
+import { api, messageOf, type Answer, type Expected, type HistoryItem, type Me, type Source } from './api';
 import { Message } from './ui';
 import { VoiceMessage } from './VoiceMessage';
 
 interface Turn { question: string; answer?: Answer; problem?: string; isNew?: boolean }
 type Format = 'script' | 'voice';
+const FEW = 6;
 
 export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
   const [chosen, setChosen] = useState('');
@@ -13,6 +14,7 @@ export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
   const [format, setFormat] = useState<Format>('script');
+  const { expected, look } = useExpected(space);
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,21 +30,25 @@ export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
   // The braces matter: new browsers return a value here, which React would treat as clean-up.
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [turns]);
 
-  const ask = async (event: FormEvent) => {
+  const send = (event: FormEvent) => {
     event.preventDefault();
-    const text = question.trim();
+    setQuestion('');
+    void ask(question.trim());
+  };
+
+  const ask = async (text: string, asTyped = false) => {
     if (!text || busy) return;
     setBusy(true);
-    setQuestion('');
     setTurns(old => [...old, { question: text }]);
     let result: Partial<Turn>;
     try {
-      result = { answer: await api<Answer>('POST', '/ask', { space, question: text, format }), isNew: true };
+      result = { answer: await api<Answer>('POST', '/ask', { space, question: text, format, asTyped }), isNew: true };
     } catch (error) {
       result = { problem: messageOf(error) };
     }
     setTurns(old => [...old.slice(0, -1), { question: text, ...result }]);
     setBusy(false);
+    look();
   };
 
   if (!space)
@@ -72,14 +78,25 @@ export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
         {turns.map((turn, number) => (
           <article key={number}>
             <p className="question">{turn.question}</p>
+            {turn.answer?.understood && <p className="understood">
+              I understood: <strong>{turn.answer.understood}</strong>
+              {turn.isNew && <button disabled={busy} onClick={() => ask(turn.question, true)}>
+                Ask exactly as typed</button>}
+            </p>}
             {turn.answer ? <Reply answer={turn.answer} isNew={turn.isNew} />
               : turn.problem ? <Message kind="problem">{turn.problem}</Message>
                 : <p className="quiet">Reading the approved files…</p>}
+            {!!turn.answer?.suggestions?.length && <Suggestions title="The files can answer these:"
+              questions={turn.answer.suggestions} busy={busy} onAsk={ask} />}
           </article>
         ))}
         <div ref={end} />
       </div>
-      <form className="ask" onSubmit={ask}>
+      {expected.questions.length > 0 ? <details className="expected" open={turns.length === 0}>
+        <summary>Questions you can ask</summary>
+        <Suggestions key={space} questions={expected.questions} busy={busy} onAsk={ask} />
+      </details> : !expected.ready && <p className="quiet">Preparing questions you can ask…</p>}
+      <form className="ask" onSubmit={send}>
         <select aria-label="Answer format" value={format} disabled={busy}
           onChange={e => setFormat(e.target.value as Format)}>
           <option value="script">Script</option>
@@ -90,6 +107,45 @@ export function Chat({ me, onTeach }: { me: Me; onTeach: () => void }) {
         <button className="main" disabled={busy || !question.trim()}>Ask</button>
       </form>
     </section>
+  );
+}
+
+/** Prepared in the background after a file changes, so look again until everything is ready. */
+function useExpected(space: string) {
+  const [expected, setExpected] = useState<Expected>({ ready: true, questions: [] });
+  const [turn, setTurn] = useState(0);
+  useEffect(() => setExpected({ ready: true, questions: [] }), [space]);
+  useEffect(() => {
+    if (!space) return;
+    let timer = 0, current = true;
+    const load = () => api<Expected>('GET', `/expected?space=${encodeURIComponent(space)}`)
+      .then(found => {
+        if (!current) return;
+        setExpected(found);
+        if (!found.ready) timer = window.setTimeout(load, 2000);
+      })
+      .catch(() => {});  // people can still type their own question
+    void load();
+    return () => { current = false; window.clearTimeout(timer); };
+  }, [space, turn]);
+  return { expected, look: () => setTurn(old => old + 1) };
+}
+
+function Suggestions({ title, questions, busy, onAsk }: {
+  title?: string; questions: string[]; busy: boolean; onAsk: (question: string) => void;
+}) {
+  const [all, setAll] = useState(false);
+  return (
+    <div className="suggestions">
+      {title && <small>{title}</small>}
+      <div className="prompts">
+        {questions.slice(0, all ? undefined : FEW).map(question => (
+          <button key={question} disabled={busy} onClick={() => onAsk(question)}>{question}</button>
+        ))}
+        {questions.length > FEW && <button className="link" onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show all ${questions.length}`}</button>}
+      </div>
+    </div>
   );
 }
 
@@ -104,7 +160,7 @@ function Reply({ answer, isNew }: { answer: Answer; isNew?: boolean }) {
   );
 }
 
-function place(source: Source): string {
+export function place(source: Source): string {
   const parts = [source.fileName];
   if (source.page) parts.push(`page ${source.page}`);
   if (source.sheet) parts.push(`sheet ${source.sheet}`);

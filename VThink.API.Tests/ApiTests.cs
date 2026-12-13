@@ -187,6 +187,14 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
         Assert.Equal(HttpStatusCode.Forbidden, await Status(user.GetAsync("/api/history?space=personal")));
         Assert.Equal(HttpStatusCode.OK, await Status(user.GetAsync("/api/history?space=company&userId=1")));
         Assert.EndsWith($"history?space=company&userId={id}", api.EngineCalls.Last().Path);
+        Assert.Equal(HttpStatusCode.Forbidden, await Status(user.GetAsync("/api/expected?space=personal")));
+        Assert.Equal(HttpStatusCode.OK, await Status(user.GetAsync("/api/expected?space=company")));
+        Assert.Equal("/expected?space=company", api.EngineCalls.Last().Path);
+        await user.PostAsJsonAsync("/api/ask", new { space = "company", question = "x", asTyped = true });
+        Assert.Contains("\"asTyped\":true", api.EngineCalls.Last().Body);
+        // Prepared answers and hidden questions are for administrators.
+        Assert.Equal(HttpStatusCode.Forbidden, await Status(
+            user.GetAsync("/api/admin/knowledge/spaces/company/questions")));
     }
 
     [Fact]

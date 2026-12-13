@@ -219,7 +219,7 @@ def test_voice_through_the_service(tmp_path, monkeypatch):
     monkeypatch.setattr("AIEngine.config.Limits.min_free_bytes", 0)
 
     class Bot:
-        def ask(self, space, question):
+        def ask(self, space, question, as_typed=False):
             return Answer(True, "Yes", conflict=question == "conflict")
     monkeypatch.setattr("AIEngine.api.answer.Bot.answerer", lambda self: Bot())
     client = TestClient(create_app(tmp_path, "k" * 32),

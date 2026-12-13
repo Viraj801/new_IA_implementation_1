@@ -12,10 +12,10 @@ from AIEngine.training import train
 
 def test_preview_waits_for_a_useful_and_safe_moment(tmp_path, monkeypatch):
     monkeypatch.setenv("VTHINK_DATA_ROOT", str(tmp_path))
-    train.folder().mkdir(parents=True)
+    (train.folder() / "t").mkdir(parents=True)
     with pytest.raises(ModelError, match="not saved anything"):
         train.preview("t")
-    Tokenizer().save(train.folder() / "tokenizer.json")
+    Tokenizer().save(train.folder() / "t" / "tokenizer.json")
     path = train.folder() / "progress-t.pt"
     progress = train.Progress(path, Config(264, 16, 1, 2))
     progress.save()

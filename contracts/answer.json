@@ -66,6 +66,68 @@
         }
       }
     },
+    "/expected": {
+      "get": {
+        "tags": [
+          "answer"
+        ],
+        "summary": "Expected",
+        "operationId": "expected_expected_get",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Space"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Expected"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotReady"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/history": {
       "get": {
         "tags": [
@@ -272,6 +334,128 @@
           }
         }
       }
+    },
+    "/knowledge/spaces/{space}/questions": {
+      "get": {
+        "tags": [
+          "answer"
+        ],
+        "summary": "Prepared",
+        "operationId": "prepared_knowledge_spaces__space__questions_get",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Space"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparedAnswers"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotReady"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "answer"
+        ],
+        "summary": "Change Question",
+        "operationId": "change_question_knowledge_spaces__space__questions_post",
+        "parameters": [
+          {
+            "name": "space",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Space"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -299,6 +483,17 @@
           },
           "voice": {
             "$ref": "#/components/schemas/VoiceResult"
+          },
+          "understood": {
+            "type": "string",
+            "title": "Understood"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suggestions"
           }
         },
         "type": "object",
@@ -334,6 +529,11 @@
             ],
             "title": "Format",
             "default": "script"
+          },
+          "asTyped": {
+            "type": "boolean",
+            "title": "Astyped",
+            "default": false
           }
         },
         "type": "object",
@@ -356,6 +556,27 @@
           "ok"
         ],
         "title": "Done"
+      },
+      "Expected": {
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ready",
+          "questions"
+        ],
+        "title": "Expected"
       },
       "HTTPValidationError": {
         "properties": {
@@ -393,6 +614,17 @@
           },
           "voice": {
             "$ref": "#/components/schemas/VoiceResult"
+          },
+          "understood": {
+            "type": "string",
+            "title": "Understood"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suggestions"
           },
           "timeUtc": {
             "type": "string",
@@ -479,6 +711,68 @@
         ],
         "title": "NotReady"
       },
+      "PreparedAnswer": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answered": {
+            "type": "boolean",
+            "title": "Answered"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          },
+          "added": {
+            "type": "boolean",
+            "title": "Added"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answered",
+          "text",
+          "sources",
+          "hidden",
+          "added"
+        ],
+        "title": "PreparedAnswer"
+      },
+      "PreparedAnswers": {
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PreparedAnswer"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ready",
+          "items"
+        ],
+        "title": "PreparedAnswers"
+      },
       "Problem": {
         "properties": {
           "error": {
@@ -492,6 +786,32 @@
         ],
         "title": "Problem",
         "description": "Every problem has a message that can be shown to people."
+      },
+      "QuestionChange": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "hide",
+              "show",
+              "add",
+              "remove"
+            ],
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "action"
+        ],
+        "title": "QuestionChange"
       },
       "Source": {
         "properties": {

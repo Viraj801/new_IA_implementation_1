@@ -45,6 +45,11 @@ export interface Source {
 }
 export interface Answer {
   answered: boolean; text: string; sources: Source[]; conflict: boolean; voice?: VoiceResult;
+  understood?: string; suggestions?: string[];
+}
+export interface Expected { ready: boolean; questions: string[] }
+export interface PreparedAnswer {
+  question: string; answered: boolean; text: string; sources: Source[]; hidden: boolean; added: boolean;
 }
 /** Either a message to play, or why the answer could not be spoken. */
 export interface VoiceResult {
