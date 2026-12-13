@@ -1,6 +1,6 @@
 # VThink.SI: Requirements
 
-**Version:** doc-v1.16 | **Date:** 2026-12-13
+**Version:** doc-v1.17 | **Date:** 2026-12-13
 
 VThink.SI answers questions only from files an administrator has approved. The full original text is in [blueprint/](blueprint/QKey_AI_Architecture_Workflow_and_Requirements.pdf).
 
@@ -183,3 +183,10 @@ People often type a topic, such as "technical skills" or "about Viraj", and not 
 - The setting is chosen with the practice questions only: at least 90% of the unanswerable ones refused, then the most correct answers. 95% was tried first and given up: the bot then answered only 13 of 30 English practice questions, against 24 before. The target for a future model stays 95%.
 - The earlier setting is written down in EXAM_RESULTS.md, so it can be put back.
 - Topics such as "technical skills", greetings and **Teach me** work as before.
+
+## Decisions: both models can be tried (doc-v1.17)
+
+- `vthink-0.2` is added to the **Model** page, so the administrator can use it and compare it with `vthink-0.1`. This replaces "`vthink-0.2` is not used" of doc-v1.16.
+- `vthink-0.1` stays in use until the administrator chooses another model. Switching changes the answers for everyone, and one press goes back.
+- `vthink-0.2` gets its setting by the same rule as `vthink-0.1`: at least 90% of the unanswerable practice questions refused.
+- `vthink-0.1-language` only learned language. It cannot answer questions and cannot be chosen.
