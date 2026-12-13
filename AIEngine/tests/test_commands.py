@@ -7,7 +7,7 @@ from AIEngine import knowledge
 
 @pytest.fixture
 def run(tmp_path, monkeypatch, capfd):
-    monkeypatch.setenv("QKEYAI_DATA_ROOT", str(tmp_path / "data"))
+    monkeypatch.setenv("VTHINK_DATA_ROOT", str(tmp_path / "data"))
     monkeypatch.setattr("AIEngine.config.Limits.min_free_bytes", 0)
 
     class Plain:  # the command line sets the encoding of the real screen

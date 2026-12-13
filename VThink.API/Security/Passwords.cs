@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 
-namespace QKeyAI.API.Security;
+namespace VThink.API.Security;
 
 /// <summary>Salted, slow password hashes from ASP.NET Core Identity.</summary>
 public static class Passwords

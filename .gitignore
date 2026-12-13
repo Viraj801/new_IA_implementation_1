@@ -13,10 +13,12 @@ dist/
 .env
 *.pfx
 *.key
-# Runtime data: belongs in C:\QKeyAIData, never in Git
-QKeyAIData/
+# Runtime data: belongs in C:\VThinkData, never in Git
+VThinkData/
+QKeyAI*/
 LocalStorage/
+*.vkb
 *.qkb
 *.pt
 # Built web pages
-QKeyAI.API/wwwroot/
+VThink.API/wwwroot/

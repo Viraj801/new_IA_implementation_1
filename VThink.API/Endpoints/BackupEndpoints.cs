@@ -1,8 +1,8 @@
 using System.Text.Json;
 using MySqlConnector;
-using QKeyAI.API.Database;
+using VThink.API.Database;
 
-namespace QKeyAI.API.Endpoints;
+namespace VThink.API.Endpoints;
 
 public static class BackupEndpoints
 {

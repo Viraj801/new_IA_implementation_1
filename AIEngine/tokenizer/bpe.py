@@ -89,12 +89,13 @@ class Tokenizer:
 
     def save(self, path: Path) -> None:
         Path(path).write_text(json.dumps(
-            {"format": "qkey-bpe", "version": 1, "merges": self.merges}), "utf-8")
+            {"format": "vthink-bpe", "version": 1, "merges": self.merges}), "utf-8")
 
     @classmethod
     def load(cls, path: Path) -> "Tokenizer":
         saved = json.loads(Path(path).read_text("utf-8"))
-        if saved.get("format") != "qkey-bpe" or saved.get("version") != 1:
+        # Files made before doc-v1.10 have the other name.
+        if saved.get("format") not in ("vthink-bpe", "qkey-bpe") or saved.get("version") != 1:
             raise ValueError("This is not a supported tokenizer file.")
         return cls(saved["merges"])
 

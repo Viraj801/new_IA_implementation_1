@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace QKeyAI.API.Tests;
+namespace VThink.API.Tests;
 
 /// <summary>
 /// Reads contracts/*.json, so the stand-in engine accepts only what the real engine offers.

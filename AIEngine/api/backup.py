@@ -1,6 +1,6 @@
 """Backup: encrypted copies on another disk. For administrators only.
 
-QKeyAI.API adds the login accounts, because only it can read the login database.
+VThink.API adds the login accounts, because only it can read the login database.
 """
 from typing import NotRequired, TypedDict
 

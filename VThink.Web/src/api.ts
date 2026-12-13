@@ -8,7 +8,7 @@ export class ApiError extends Error {
 export const session = { onEnded: () => {} };
 
 export async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { 'X-QKey': '1' };
+  const headers: Record<string, string> = { 'X-VThink': '1' };
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   let reply: Response;

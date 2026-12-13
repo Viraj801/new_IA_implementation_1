@@ -71,8 +71,8 @@ export function Knowledge() {
 
       <div className="row between">
         <h2>Approved</h2>
-        <label className="file-button">Import a .qkb bundle
-          <input type="file" accept=".qkb" disabled={busy} onChange={e => {
+        <label className="file-button">Import a .vkb bundle
+          <input type="file" accept=".vkb,.qkb" disabled={busy} onChange={e => {
             const file = e.target.files?.[0];
             e.target.value = '';
             if (file) void importBundle(file);

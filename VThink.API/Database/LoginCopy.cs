@@ -2,7 +2,7 @@ using System.Text.Json;
 using Dapper;
 using MySqlConnector;
 
-namespace QKeyAI.API.Database;
+namespace VThink.API.Database;
 
 /// <summary>
 /// The accounts as stored inside an encrypted backup. Account numbers are kept, because chats

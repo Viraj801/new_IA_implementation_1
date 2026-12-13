@@ -91,6 +91,16 @@ It replaces the files, chats, voices and accounts with those in the backup. Your
 
 On a new PC, run `setup.ps1` and `setup-database.ps1` first. The restore then asks for the recovery key.
 
+## Move your data to the new names (once)
+
+Version doc-v1.10 replaced the old name QKey. Your data must be copied to the new names once:
+
+1. Open **Backup** and press **Back up now**. Then close VThink.SI.
+2. Run `powershell -ExecutionPolicy Bypass -File scripts\rename-data.ps1` and type the MySQL administrator password.
+3. Start with `scripts\start.ps1 -Rebuild` and sign in again.
+
+The old data stays in `C:\QKeyAIData`. If all is well after a week, run `scripts\rename-data.ps1 -RemoveOld`. It shows what will be removed and asks before doing it.
+
 ## Keep it safe
 
 - The website works only on this PC. Other devices on the Wi-Fi cannot open it. Only **Sharing**, if you turn it on, talks to the PCs of people you invited.

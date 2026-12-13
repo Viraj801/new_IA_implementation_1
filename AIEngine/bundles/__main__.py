@@ -19,7 +19,7 @@ def main() -> int:
     create.add_argument("--title", required=True)
     create.add_argument("--bundle", help="existing bundle ID, to make a new version")
     commands.add_parser("list", help="show all bundles")
-    for name, text in (("validate", "check a .qkb file"), ("import", "add a .qkb file")):
+    for name, text in (("validate", "check a .vkb file"), ("import", "add a .vkb file")):
         commands.add_parser(name, help=text).add_argument("file", type=Path)
     for name, text in (
             ("inspect", "show bundle details"), ("activate", "allow answers from a bundle"),

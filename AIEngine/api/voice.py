@@ -1,6 +1,6 @@
 """Voice: recordings in, voice messages out.
 
-QKeyAI.API always sends the signed-in person's own number, so nobody reaches another voice.
+VThink.API always sends the signed-in person's own number, so nobody reaches another voice.
 """
 from collections.abc import Callable
 from typing import Annotated, NotRequired, TypedDict

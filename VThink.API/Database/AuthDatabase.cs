@@ -1,7 +1,7 @@
 using Dapper;
 using MySqlConnector;
 
-namespace QKeyAI.API.Database;
+namespace VThink.API.Database;
 
 public sealed class User
 {
@@ -40,7 +40,7 @@ public sealed class AuthDatabase(MySqlDataSource source)
     {
         await using var db = await source.OpenConnectionAsync();
         // The named lock stops two set-up requests from both succeeding.
-        if (await db.ExecuteScalarAsync<long?>("SELECT GET_LOCK('qkey_ai_setup', 5)") != 1)
+        if (await db.ExecuteScalarAsync<long?>("SELECT GET_LOCK('vthink_setup', 5)") != 1)
             return false;
         try
         {
@@ -54,7 +54,7 @@ public sealed class AuthDatabase(MySqlDataSource source)
         }
         finally
         {
-            await db.ExecuteAsync("DO RELEASE_LOCK('qkey_ai_setup')");
+            await db.ExecuteAsync("DO RELEASE_LOCK('vthink_setup')");
         }
     }
 

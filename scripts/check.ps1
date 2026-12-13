@@ -15,7 +15,7 @@ try {
         & (Join-Path $root '.venv\Scripts\python.exe') -m pytest -q
     }
     Test-Part 'Web pages' {
-        Push-Location (Join-Path $root 'QKeyAI.Web')
+        Push-Location (Join-Path $root 'VThink.Web')
         try {
             if (-not (Test-Path 'node_modules')) { npm.cmd ci }
             npx.cmd tsc --noEmit

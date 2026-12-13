@@ -19,7 +19,7 @@ SMALL = Config(vocabulary=270, width=16, layers=1, heads=2, context=64)
 MERGES = [(105, 110), (264, 111)]
 
 
-def model_in(root, version="qkey-0.1", seed=1, **info):
+def model_in(root, version="vthink-0.1", seed=1, **info):
     store = ModelStore(root)
     store.save(version, Transformer(SMALL, seed), Tokenizer(MERGES),
                {"purpose": "answers", "trainedBy": "a private note", **info})
@@ -46,30 +46,30 @@ def with_info(parts, **changes):
 
 def test_a_packed_model_is_the_same_model(tmp_path):
     here, there = model_in(tmp_path / "a"), ModelStore(tmp_path / "b")
-    fingerprint = package.pack(here, "qkey-0.1")
-    assert package.pack(here, "qkey-0.1") == fingerprint
+    fingerprint = package.pack(here, "vthink-0.1")
+    assert package.pack(here, "vthink-0.1") == fingerprint
     file = package.path_of(here, fingerprint)
     assert b"a private note" not in file.read_bytes()
     copy = tmp_path / "copy"
     copy.write_bytes(file.read_bytes())
-    assert package.install(there, copy, fingerprint) == "qkey-0.1"
-    a, b = here.load("qkey-0.1"), there.load("qkey-0.1")
+    assert package.install(there, copy, fingerprint) == "vthink-0.1"
+    a, b = here.load("vthink-0.1"), there.load("vthink-0.1")
     assert all(torch.equal(a.model.params[name], b.model.params[name]) for name in a.model.params)
     assert b.tokenizer.encode("in into") == a.tokenizer.encode("in into")
-    assert b.decision == a.decision and package.installed(there) == {fingerprint: "qkey-0.1"}
+    assert b.decision == a.decision and package.installed(there) == {fingerprint: "vthink-0.1"}
     with pytest.raises(ModelError, match="No model is active"):
         there.active()  # receiving never switches it on
 
 
 def test_an_own_model_with_the_same_name_is_kept(tmp_path):
     here, there = model_in(tmp_path / "a"), model_in(tmp_path / "b", seed=2)
-    fingerprint = package.pack(here, "qkey-0.1")
-    before = there.load("qkey-0.1").model.params["token"].clone()
+    fingerprint = package.pack(here, "vthink-0.1")
+    before = there.load("vthink-0.1").model.params["token"].clone()
     copy = tmp_path / "copy"
     copy.write_bytes(package.path_of(here, fingerprint).read_bytes())
     name = package.install(there, copy, fingerprint)
-    assert name == f"qkey-0.1-{fingerprint[:8]}" and name in there.versions()
-    assert torch.equal(there.load("qkey-0.1").model.params["token"], before)
+    assert name == f"vthink-0.1-{fingerprint[:8]}" and name in there.versions()
+    assert torch.equal(there.load("vthink-0.1").model.params["token"], before)
 
     # Stopped before the package was kept: the next try does not make a second copy.
     package.path_of(there, fingerprint).replace(copy)
@@ -89,7 +89,7 @@ def test_unfinished_models_are_not_shared(tmp_path):
 
 def test_harmful_packages_are_refused(tmp_path, monkeypatch):
     store = model_in(tmp_path)
-    good = package.path_of(store, package.pack(store, "qkey-0.1")).read_bytes()
+    good = package.path_of(store, package.pack(store, "vthink-0.1")).read_bytes()
     with zipfile.ZipFile(io.BytesIO(good)) as archive:
         parts = {name: archive.read(name) for name in archive.namelist()}
     with np.load(io.BytesIO(parts["weights.npz"])) as saved:
@@ -107,7 +107,7 @@ def test_harmful_packages_are_refused(tmp_path, monkeypatch):
 
     def tokenizer(merges, **changes):
         return with_info({**parts, "tokenizer.json": json.dumps(
-            {"format": "qkey-bpe", "version": 1, "merges": merges, **changes}).encode()})
+            {"format": "vthink-bpe", "version": 1, "merges": merges, **changes}).encode()})
 
     def config(**changes):
         return with_info(parts, config={**SMALL.to_dict(), **changes})
@@ -190,7 +190,7 @@ def test_harmful_packages_are_refused(tmp_path, monkeypatch):
 def test_long_tokens_are_refused():
     doubling = [[8, 8], *([264 + n, 264 + n] for n in range(40))]
     with pytest.raises(ValueError, match="tokenizer"):
-        package._check_tokenizer({"format": "qkey-bpe", "version": 1, "merges": doubling}, 60_000)
+        package._check_tokenizer({"format": "vthink-bpe", "version": 1, "merges": doubling}, 60_000)
 
 
 def test_members_receive_a_model_and_choose_it_themselves(pcs, owner):  # noqa: F811
@@ -198,8 +198,8 @@ def test_members_receive_a_model_and_choose_it_themselves(pcs, owner):  # noqa: 
     invite(owner, first)
     invite(owner, second, name="Ravi")
     model_in(owner.store.root)
-    owner.share_model("company", "qkey-0.1", "user:1")
-    owner.share_model("company", "qkey-0.1", "user:1")  # twice changes nothing
+    owner.share_model("company", "vthink-0.1", "user:1")
+    owner.share_model("company", "vthink-0.1", "user:1")  # twice changes nothing
     [model] = owner.ledger.models("company").values()
     first.sync()
     owner.turn_off()
@@ -209,12 +209,12 @@ def test_members_receive_a_model_and_choose_it_themselves(pcs, owner):  # noqa: 
     second.sync()  # from the other member
     for member in (first, second):
         store = ModelStore(member.store.root)
-        assert store.versions() == ["qkey-0.1"] and not store.active_path.exists()
+        assert store.versions() == ["vthink-0.1"] and not store.active_path.exists()
         [space] = member.status()["spaces"]
-        assert space["models"] == [{"model": "qkey-0.1", "sha256": model["sha256"], "here": True,
+        assert space["models"] == [{"model": "vthink-0.1", "sha256": model["sha256"], "here": True,
                                     "problem": None}]
-        store.use_for_answers("qkey-0.1")
-        assert store.active()["version"] == "qkey-0.1"
+        store.use_for_answers("vthink-0.1")
+        assert store.active()["version"] == "vthink-0.1"
 
 
 def test_only_the_owner_shares_models(pcs, owner):  # noqa: F811
@@ -236,7 +236,7 @@ def test_a_stopped_model_is_not_given_out(pcs, owner, tmp_path):  # noqa: F811
     first = pcs("first")
     invite(owner, first)
     model_in(owner.store.root)
-    owner.share_model("company", "qkey-0.1", "user:1")
+    owner.share_model("company", "vthink-0.1", "user:1")
     [sha] = owner.ledger.models("company")
     owner.stop_model("company", sha, "user:1")
     first.sync()
@@ -247,16 +247,16 @@ def test_a_stopped_model_is_not_given_out(pcs, owner, tmp_path):  # noqa: F811
             peer.fetch("/v1/model", {"space": "company", "sha256": sha}, tmp_path / "x", 10 ** 8)
     with pytest.raises(BundleError, match="not shared"):
         owner.stop_model("company", sha, "user:1")
-    owner.share_model("company", "qkey-0.1", "user:1")  # and it can be shared again
+    owner.share_model("company", "vthink-0.1", "user:1")  # and it can be shared again
     first.sync()
-    assert ModelStore(first.store.root).versions() == ["qkey-0.1"]
+    assert ModelStore(first.store.root).versions() == ["vthink-0.1"]
 
 
 def test_a_false_or_harmful_model_does_not_stop_sharing(pcs, owner, tmp_path, monkeypatch):  # noqa: F811
     member = pcs("member")
     invite(owner, member)
     model_in(owner.store.root)
-    owner.share_model("company", "qkey-0.1", "user:1")
+    owner.share_model("company", "vthink-0.1", "user:1")
     false = tmp_path / "false"
     false.write_bytes(b"another file")
     real = owner._model_file
@@ -269,7 +269,7 @@ def test_a_false_or_harmful_model_does_not_stop_sharing(pcs, owner, tmp_path, mo
     owner._model_file = real
     owner.turn_on()
     member.sync()  # tried again, because only that one answer was false
-    assert ModelStore(member.store.root).versions() == ["qkey-0.1"] and problem(member) is None
+    assert ModelStore(member.store.root).versions() == ["vthink-0.1"] and problem(member) is None
 
     harmful = b"signed by the owner, but not a model"
     sha = hashlib.sha256(harmful).hexdigest()
@@ -291,13 +291,13 @@ def test_an_owner_makes_a_lost_package_again(pcs, owner):  # noqa: F811
     member = pcs("member")
     invite(owner, member)
     store = model_in(owner.store.root)
-    owner.share_model("company", "qkey-0.1", "user:1")
+    owner.share_model("company", "vthink-0.1", "user:1")
     member.sync()
     [sha] = owner.ledger.models("company")
     package.path_of(store, sha).unlink()  # as after restoring a backup
     know(owner, member)
     owner.sync()
-    assert package.path_of(store, sha).exists() and store.versions() == ["qkey-0.1"]
+    assert package.path_of(store, sha).exists() and store.versions() == ["vthink-0.1"]
 
 
 def test_models_through_the_service(pcs, owner):  # noqa: F811
@@ -308,15 +308,15 @@ def test_models_through_the_service(pcs, owner):  # noqa: F811
                         headers={"X-Engine-Key": "k" * 32, "X-Actor": "user:7"})
     assert client.get("/models").json() == []
     model_in(owner.store.root)
-    model_in(owner.store.root, "qkey-0.2", preview=True)
+    model_in(owner.store.root, "vthink-0.2", preview=True)
     assert client.post("/models/activate", json={"version": "none"}).status_code == 503
-    assert client.post("/models/activate", json={"version": "qkey-0.1"}).status_code == 200
+    assert client.post("/models/activate", json={"version": "vthink-0.1"}).status_code == 200
     assert client.get("/models").json() == [
-        {"version": "qkey-0.1", "active": True, "previous": False, "finished": True, "received": False},
-        {"version": "qkey-0.2", "active": False, "previous": False, "finished": False, "received": False}]
+        {"version": "vthink-0.1", "active": True, "previous": False, "finished": True, "received": False},
+        {"version": "vthink-0.2", "active": False, "previous": False, "finished": False, "received": False}]
     path = "/network/spaces/company/models"
-    assert "finished" in client.post(path, json={"version": "qkey-0.2"}).json()["error"]
-    assert client.post(path, json={"version": "qkey-0.1"}).status_code == 200
+    assert "finished" in client.post(path, json={"version": "vthink-0.2"}).json()["error"]
+    assert client.post(path, json={"version": "vthink-0.1"}).status_code == 200
     [model] = client.get("/network").json()["spaces"][0]["models"]
     assert client.get("/knowledge/history").json()["entries"][0]["shared"] is True
     assert client.delete(f"{path}/{model['sha256']}").status_code == 200

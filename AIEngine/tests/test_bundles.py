@@ -43,7 +43,7 @@ def rewrite(source, target, changes=None, extra=(), fix_checksums=True):
 
 
 def stored(store):
-    return next(store.knowledge.glob("*.qkb"))
+    return next(store.knowledge.glob("*.vkb"))
 
 
 def manifest_with(source, **changes):
@@ -95,7 +95,7 @@ def test_update_rollback_and_confirm(store, policy):
     add(store, policy, bundle_id=bundle)
     assert store.inspect(bundle).version == 3
     store.confirm(bundle)
-    assert len(list(store.knowledge.glob("*.qkb"))) == 1
+    assert len(list(store.knowledge.glob("*.vkb"))) == 1
     with pytest.raises(BundleError, match="no previous"):
         store.rollback(bundle)
 
@@ -120,7 +120,7 @@ def contents(path):
 def test_no_damaged_byte_can_change_content(store, policy, tmp_path):
     add(store, policy)
     data, good = stored(store).read_bytes(), contents(stored(store))
-    path, rejected = tmp_path / "damaged.qkb", 0
+    path, rejected = tmp_path / "damaged.vkb", 0
     for position in range(len(data)):
         damaged = bytearray(data)
         damaged[position] ^= 0xFF
@@ -137,11 +137,11 @@ def test_no_damaged_byte_can_change_content(store, policy, tmp_path):
 
 def test_changed_content_and_cut_files_are_rejected(store, policy, tmp_path):
     add(store, policy)
-    changed = rewrite(stored(store), tmp_path / "a.qkb",
+    changed = rewrite(stored(store), tmp_path / "a.vkb",
                       {"original/document_001.md": b"Employees get 99 days."}, fix_checksums=False)
     with pytest.raises(BundleError, match="Checksum failed"):
         store.import_bundle(changed)
-    cut = tmp_path / "b.qkb"
+    cut = tmp_path / "b.vkb"
     cut.write_bytes(stored(store).read_bytes()[:-40])
     with pytest.raises(BundleError, match="damaged"):
         store.import_bundle(cut)
@@ -153,12 +153,12 @@ def test_changed_content_and_cut_files_are_rejected(store, policy, tmp_path):
 def test_unsafe_names_are_rejected(store, policy, tmp_path, name):
     add(store, policy)
     with pytest.raises(BundleError, match="unsafe|damaged"):
-        read_bundle(rewrite(stored(store), tmp_path / "x.qkb", extra=[(name, b"x")]))
+        read_bundle(rewrite(stored(store), tmp_path / "x.vkb", extra=[(name, b"x")]))
 
 
 def test_backslash_name_is_rejected(store, policy, tmp_path):
     add(store, policy)
-    path = rewrite(stored(store), tmp_path / "x.qkb", extra=[("original/evil.txt", b"x")])
+    path = rewrite(stored(store), tmp_path / "x.vkb", extra=[("original/evil.txt", b"x")])
     # Python's ZIP writer would change the backslash, so put it in the raw bytes.
     path.write_bytes(path.read_bytes().replace(b"original/evil.txt", b"original\\evil.txt"))
     with pytest.raises(BundleError, match="unsafe"):
@@ -172,7 +172,7 @@ def test_bad_manifest_is_rejected(store, policy, tmp_path, change):
     add(store, policy)
     manifest = manifest_with(stored(store), **change)
     with pytest.raises(BundleError):
-        read_bundle(rewrite(stored(store), tmp_path / "x.qkb", {"manifest.json": manifest}))
+        read_bundle(rewrite(stored(store), tmp_path / "x.vkb", {"manifest.json": manifest}))
 
 
 def test_size_limits(store, policy):
@@ -185,7 +185,7 @@ def test_size_limits(store, policy):
 def test_import_cannot_move_a_bundle_to_another_space(store, policy, tmp_path):
     add(store, policy)
     manifest = manifest_with(stored(store), spaceId="personal", bundleVersion=2)
-    moved = rewrite(stored(store), tmp_path / "x.qkb", {"manifest.json": manifest})
+    moved = rewrite(stored(store), tmp_path / "x.vkb", {"manifest.json": manifest})
     with pytest.raises(BundleError, match="different knowledge space"):
         store.import_bundle(moved)
 
@@ -200,7 +200,7 @@ def test_power_cut_before_the_switch_keeps_old_version(store, policy, monkeypatc
     reopened = KnowledgeStore(store.root, LIMITS)
     assert reopened.inspect(bundle).version == 1
     assert list(reopened.staging.iterdir()) == []
-    assert len(list(reopened.knowledge.glob("*.qkb"))) == 1
+    assert len(list(reopened.knowledge.glob("*.vkb"))) == 1
 
 
 def test_interrupted_delete_is_finished(store, policy, monkeypatch):
@@ -211,7 +211,7 @@ def test_interrupted_delete_is_finished(store, policy, monkeypatch):
         with pytest.raises(OSError):
             store.delete(bundle)
     assert store.list_bundles() == []
-    assert list(KnowledgeStore(store.root, LIMITS).knowledge.glob("*.qkb")) == []
+    assert list(KnowledgeStore(store.root, LIMITS).knowledge.glob("*.vkb")) == []
 
 
 @pytest.mark.parametrize("damage", ["missing", "corrupt"])

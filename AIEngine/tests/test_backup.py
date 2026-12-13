@@ -22,7 +22,7 @@ def data(tmp_path, monkeypatch):
     source.write_text("Twelve days of leave.")
     store.set_active(store.create("company", "Rules", [DocumentInput(source)]).bundle_id, True)
     for name in ("Conversations/2026-12/user_1.jsonl", "Audio/voices/user_1/rec_1.wav",
-                 "Models/qkey_base_model/active.json", "Models/training_data/big.npz",
+                 "Models/vthink_base_model/active.json", "Models/training_data/big.npz",
                  "Working/draft.txt", "Audio/messages/half.wav.tmp"):
         path = store.root / name
         path.parent.mkdir(parents=True, exist_ok=True)

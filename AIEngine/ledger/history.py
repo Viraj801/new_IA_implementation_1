@@ -51,14 +51,18 @@ class Ledger:
     def __init__(self, root: Path):
         self.root = Path(root)
         self.folder = self.root / "Ledger"
-        name = hashlib.sha256(str(self.root.resolve()).lower().encode()).hexdigest()[:16]
-        self._trust_path = key_folder() / f"trust-{name}.dat"
+        self._trust_path = key_folder() / self.trust_name(self.root)
         self._key = _node_key()
         self.me = self._key.public_key().public_bytes_raw().hex()
         self._lock = threading.RLock()
         self._seen: tuple | None = None
         self._hashes: dict[Path, tuple] = {}
         self._checked: dict[tuple[str, str], list[bytes]] = {}
+
+    @staticmethod
+    def trust_name(root: Path) -> str:
+        name = hashlib.sha256(str(Path(root).resolve()).lower().encode()).hexdigest()[:16]
+        return f"trust-{name}.dat"
 
     # ---- Reading ----
 

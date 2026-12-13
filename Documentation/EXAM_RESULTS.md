@@ -2,6 +2,8 @@
 
 ## Model `qkey-0.1`, 2026-12-13
 
+Since doc-v1.10 this model is called `vthink-0.1`. It is the same model.
+
 Our own model, 3.49 million numbers, trained from zero on this PC. The exam has 60 questions with an answer in the files and 60 without. It was written before training and was used once, after all settings were chosen with the practice questions.
 
 | | Correct answers | Wrong sentence | Wrongly refused | Correct refusals |

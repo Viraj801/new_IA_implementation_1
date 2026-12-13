@@ -1,6 +1,6 @@
 """Choose how sure the model must be, using only the practice questions.
 
-Run: python -m AIEngine.evaluation.tune --version qkey-0.1
+Run: python -m AIEngine.evaluation.tune --version vthink-0.1
 """
 import argparse
 import itertools

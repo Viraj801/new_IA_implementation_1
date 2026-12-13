@@ -154,7 +154,7 @@ def _config(values: dict, weight_bytes: int) -> Config:
 
 
 def _check_tokenizer(saved: dict, vocabulary: int) -> None:
-    if set(saved) != {"format", "version", "merges"} or saved["format"] != "qkey-bpe" \
+    if set(saved) != {"format", "version", "merges"} or saved["format"] != "vthink-bpe" \
             or saved["version"] != 1 or FIRST_MERGE + len(saved["merges"]) > vocabulary:
         raise ValueError("its tokenizer is not valid")
     # Each merge joins two earlier tokens. Without a limit, a few lines could fill the memory.

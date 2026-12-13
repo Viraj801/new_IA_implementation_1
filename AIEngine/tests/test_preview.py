@@ -11,7 +11,7 @@ from AIEngine.training import train
 
 
 def test_preview_waits_for_a_useful_and_safe_moment(tmp_path, monkeypatch):
-    monkeypatch.setenv("QKEYAI_DATA_ROOT", str(tmp_path))
+    monkeypatch.setenv("VTHINK_DATA_ROOT", str(tmp_path))
     train.folder().mkdir(parents=True)
     with pytest.raises(ModelError, match="not saved anything"):
         train.preview("t")

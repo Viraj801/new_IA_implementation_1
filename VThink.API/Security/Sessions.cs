@@ -3,15 +3,15 @@ using System.Security.Cryptography;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
-using QKeyAI.API.Database;
+using VThink.API.Database;
 
-namespace QKeyAI.API.Security;
+namespace VThink.API.Security;
 
 /// <summary>Signs users in with a random key in a cookie that page scripts cannot read.</summary>
 public sealed class Sessions(AuthDatabase database)
 {
     public const string Scheme = "Session";
-    private const string CookieName = "qkey_session";
+    private const string CookieName = "vthink_session";
     private static readonly TimeSpan Life = TimeSpan.FromHours(12);
 
     public async Task StartAsync(HttpContext context, uint userId)

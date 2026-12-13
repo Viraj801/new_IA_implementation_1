@@ -24,7 +24,7 @@ $languages = @{
     eng = '8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba'
     hin = 'bd2e65a2184af08a167b0be2439e91fa5edbc4394399ca2f692b843ae26e78d6'
 }
-$folder = Join-Path $env:LOCALAPPDATA 'QKeyAI\tessdata'
+$folder = Join-Path $env:LOCALAPPDATA 'VThink\tessdata'
 New-Item -ItemType Directory -Force $folder | Out-Null
 foreach ($language in $languages.Keys) {
     $file = Join-Path $folder "$language.traineddata"

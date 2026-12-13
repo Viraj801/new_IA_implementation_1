@@ -56,7 +56,7 @@ def test_a_replaced_bundle_is_never_used(store, tmp_path):
     [path] = store.active_paths("company")
     fake = tmp_path / "fake.txt"
     fake.write_text("Ninety days of leave.")
-    false = tmp_path / "false.qkb"
+    false = tmp_path / "false.vkb"
     create_bundle(false, bundle, "company", "rules", [DocumentInput(fake)], 1)
     shutil.copyfile(false, path)
     for opened in (store, open_store(store.root)):
@@ -76,7 +76,7 @@ def test_a_changed_catalog_is_noticed(store, tmp_path):
     assert store.active_paths("company") == []
     store.set_active(bundle, True)
     [kept] = store.active_paths("company")
-    copy = tmp_path / "copy.qkb"
+    copy = tmp_path / "copy.vkb"
     shutil.copyfile(kept, copy)
     old = store.catalog_path.read_text("utf-8")
     store.delete(bundle)
@@ -105,7 +105,7 @@ def test_any_changed_part_of_the_history_is_noticed(store, tmp_path):
 def test_history_from_an_unknown_pc_is_refused(store, tmp_path, monkeypatch):
     teach(store, tmp_path)
     with monkeypatch.context() as patch:
-        patch.setenv("QKEYAI_KEY_FOLDER", str(tmp_path / "stranger"))
+        patch.setenv("VTHINK_KEY_FOLDER", str(tmp_path / "stranger"))
         other = open_store(tmp_path / "other")
         teach(other, tmp_path, "Ninety days of leave.", name="false")
         shutil.copyfile(chain(other), chain(store).with_name(chain(other).name))
@@ -172,7 +172,7 @@ def test_restore_on_the_same_and_on_a_new_pc(store, tmp_path, monkeypatch):
     switch(store.root, tmp_path / "data.restoring")  # the same PC, going back in time
     assert found(open_store(store.root)) == ["Twelve days of leave."]
 
-    monkeypatch.setenv("QKEYAI_KEY_FOLDER", str(tmp_path / "new-pc"))
+    monkeypatch.setenv("VTHINK_KEY_FOLDER", str(tmp_path / "new-pc"))
     unpack(backup, key, tmp_path / "new.restoring")
     switch(tmp_path / "new", tmp_path / "new.restoring")
     fresh = open_store(tmp_path / "new")
@@ -182,7 +182,7 @@ def test_restore_on_the_same_and_on_a_new_pc(store, tmp_path, monkeypatch):
 
 
 def test_the_secret_key_is_protected(store):
-    with open(os.path.join(os.environ["QKEYAI_KEY_FOLDER"], "node_key.dat"), "rb") as source:
+    with open(os.path.join(os.environ["VTHINK_KEY_FOLDER"], "node_key.dat"), "rb") as source:
         assert store.ledger._key.private_bytes_raw() not in source.read()
     assert not list(store.root.rglob("*.dat"))
 

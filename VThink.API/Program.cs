@@ -2,9 +2,9 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.RateLimiting;
 using MySqlConnector;
-using QKeyAI.API.Database;
-using QKeyAI.API.Endpoints;
-using QKeyAI.API.Security;
+using VThink.API.Database;
+using VThink.API.Endpoints;
+using VThink.API.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddUserSecrets<Program>(optional: true).AddEnvironmentVariables()
@@ -69,7 +69,7 @@ app.Use(async (context, next) =>
         headers.CacheControl = "no-store";
     // Another website cannot add this header, so it cannot act for a signed-in user.
     if (isApi && !HttpMethods.IsGet(context.Request.Method)
-        && context.Request.Headers["X-QKey"] != "1")
+        && context.Request.Headers["X-VThink"] != "1")
     {
         await Problem.Of("The request did not come from VThink.SI.", 403).ExecuteAsync(context);
         return;
@@ -110,7 +110,7 @@ app.Map("/api/{**rest}", () => Problem.Of("Not found.", 404));
 app.MapFallbackToFile("index.html");
 
 // Stop when the window that started VThink.SI closes.
-if (int.TryParse(Environment.GetEnvironmentVariable("QKEYAI_PARENT"), out var parent))
+if (int.TryParse(Environment.GetEnvironmentVariable("VTHINK_PARENT"), out var parent))
     _ = Task.Run(async () =>
     {
         try { await System.Diagnostics.Process.GetProcessById(parent).WaitForExitAsync(); }

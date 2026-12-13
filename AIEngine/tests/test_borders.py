@@ -13,11 +13,12 @@ AREAS = {
     "backup": "backup", "api/backup": "backup",
     "network": "network", "api/network": "network",
     "training": "training", "evaluation": "training", "foundations": "training",
-    "config": "shared", "errors": "shared", "windows": "shared", "api": "shared",
+    "config": "shared", "errors": "shared", "windows": "shared", "old_names": "shared", "api": "shared",
     "retrieval/words": "shared", "ingestion/passages": "shared", "inference/prompt": "shared",
     "neural_network": "shared", "tokenizer": "shared",
     # These only join the areas together, so they may use all of them.
     "service": "joins", "contracts": "joins", "knowledge": "joins",
+    "rename_data": "joins",
 }
 
 # Uses that exist today. Each becomes a request when the named service is taken out.

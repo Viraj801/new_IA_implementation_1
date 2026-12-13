@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\QKeyAI.API\QKeyAI.API.csproj" />
+    <ProjectReference Include="..\VThink.API\VThink.API.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 

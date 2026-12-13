@@ -38,7 +38,7 @@ def forge(ledger, *changes, space="company"):
 def import_file(pc, tmp_path, title="Rules", space="private", passages=None):
     """Make a bundle elsewhere and import it."""
     from AIEngine.bundles.format import create_bundle
-    source, target = tmp_path / "source.txt", tmp_path / "made.qkb"
+    source, target = tmp_path / "source.txt", tmp_path / "made.vkb"
     source.write_text("Text.")
     target.unlink(missing_ok=True)
     create_bundle(target, "bundle_made", space, title, [DocumentInput(
@@ -369,7 +369,7 @@ def test_names_that_windows_keeps_for_itself(pcs):  # noqa: F811
 
 
 def test_sharing_stays_off_on_a_public_network(tmp_path, monkeypatch):
-    monkeypatch.setenv("QKEYAI_KEY_FOLDER", str(tmp_path / "keys"))
+    monkeypatch.setenv("VTHINK_KEY_FOLDER", str(tmp_path / "keys"))
     monkeypatch.setattr(sharing, "on_public_network", lambda: True)
     monkeypatch.setattr(socket, "create_server", lambda *_: pytest.fail("A port was opened."))
     pc = sharing.Sharing(open_store(tmp_path / "pc"))

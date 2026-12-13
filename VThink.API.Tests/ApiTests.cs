@@ -10,9 +10,9 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MySqlConnector;
-using QKeyAI.API.Database;
+using VThink.API.Database;
 
-namespace QKeyAI.API.Tests;
+namespace VThink.API.Tests;
 
 /// <summary>
 /// Runs the real API against a temporary MySQL and a stand-in for the Python engine.
@@ -21,7 +21,7 @@ namespace QKeyAI.API.Tests;
 public sealed class Api : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string Password = "correct horse battery";
-    public static string Connection => Environment.GetEnvironmentVariable("QKEYAI_TEST_DB")
+    public static string Connection => Environment.GetEnvironmentVariable("VTHINK_TEST_DB")
         ?? throw new InvalidOperationException("Run these tests with scripts\\test-api.ps1.");
     public List<(string Method, string Path, string Body, string Actor, string Key)> EngineCalls { get; } = [];
     private readonly Contracts _contracts = new();
@@ -82,7 +82,7 @@ public sealed class Api : WebApplicationFactory<Program>, IAsyncLifetime
     public HttpClient Visitor()
     {
         var client = CreateClient(new() { AllowAutoRedirect = false });
-        client.DefaultRequestHeaders.Add("X-QKey", "1");
+        client.DefaultRequestHeaders.Add("X-VThink", "1");
         return client;
     }
 
@@ -148,7 +148,7 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
             Assert.Equal(HttpStatusCode.Unauthorized, await Status(visitor.GetAsync(path)));
         Assert.Equal(HttpStatusCode.Unauthorized, await Status(
             visitor.PostAsJsonAsync("/api/ask", new { space = "company", question = "x" })));
-        visitor.DefaultRequestHeaders.Add("Cookie", "qkey_session=" + new string('A', 64));
+        visitor.DefaultRequestHeaders.Add("Cookie", "vthink_session=" + new string('A', 64));
         Assert.Equal(HttpStatusCode.Unauthorized, await Status(visitor.GetAsync("/api/me")));
     }
 
@@ -193,7 +193,7 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
     public async Task Other_websites_cannot_act_for_a_user()
     {
         var admin = await api.Reset();
-        admin.DefaultRequestHeaders.Remove("X-QKey");
+        admin.DefaultRequestHeaders.Remove("X-VThink");
         Assert.Equal(HttpStatusCode.Forbidden, await Status(
             admin.PostAsJsonAsync("/api/admin/users", NewUser("x@example.com"))));
         var cookie = (await api.Visitor().PostAsJsonAsync("/api/login",
@@ -283,7 +283,7 @@ public sealed class ApiTests(Api api) : IClassFixture<Api>
             "/api/admin/network/sharing", new { on = true })));
         Assert.Equal("/network/sharing", api.EngineCalls.Last().Path);
         Assert.Equal(HttpStatusCode.OK, await Status(admin.PostAsJsonAsync(
-            "/api/admin/models/activate", new { version = "qkey-0.1" })));
+            "/api/admin/models/activate", new { version = "vthink-0.1" })));
         Assert.Equal("/models/activate", api.EngineCalls.Last().Path);
         Assert.Equal(HttpStatusCode.NotFound, await Status(admin.PostAsync(
             "/api/admin/network/%2e%2e/ask", null)));

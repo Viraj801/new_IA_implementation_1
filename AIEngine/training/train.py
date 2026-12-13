@@ -1,7 +1,7 @@
 """Train our own model from random weights.
 
 Run: python -m AIEngine.training.train prepare
-     python -m AIEngine.training.train run --version qkey-0.1
+     python -m AIEngine.training.train run --version vthink-0.1
 Running the second command again continues from the last saved point.
 """
 import argparse

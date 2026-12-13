@@ -2,7 +2,7 @@
 param([string]$MySqlBin = 'C:\Program Files\MySQL\MySQL Server 9.3\bin')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$folder = Join-Path ([IO.Path]::GetTempPath()) ("qkeyai-test-" + [guid]::NewGuid().ToString('N'))
+$folder = Join-Path ([IO.Path]::GetTempPath()) ("vthink-test-" + [guid]::NewGuid().ToString('N'))
 $port = 33990
 $server = $null
 try {
@@ -21,16 +21,16 @@ try {
         $ready = $check.ExitCode -eq 0
     }
     if (-not $ready) { throw 'The temporary MySQL did not start.' }
-    & "$MySqlBin\mysql.exe" @mysql -e "CREATE DATABASE qkey_ai_auth"
-    $schema = (Join-Path $root 'QKeyAI.API\Database\schema.sql') -replace '\\', '/'
-    & "$MySqlBin\mysql.exe" @mysql qkey_ai_auth -e "source $schema"
+    & "$MySqlBin\mysql.exe" @mysql -e "CREATE DATABASE vthink_auth"
+    $schema = (Join-Path $root 'VThink.API\Database\schema.sql') -replace '\\', '/'
+    & "$MySqlBin\mysql.exe" @mysql vthink_auth -e "source $schema"
     if ($LASTEXITCODE -ne 0) { throw 'The database script failed.' }
-    $env:QKEYAI_TEST_DB = "Server=127.0.0.1;Port=$port;User ID=root;Database=qkey_ai_auth"
-    dotnet test (Join-Path $root 'QKeyAI.API.Tests') --nologo
+    $env:VTHINK_TEST_DB = "Server=127.0.0.1;Port=$port;User ID=root;Database=vthink_auth"
+    dotnet test (Join-Path $root 'VThink.API.Tests') --nologo
     $result = $LASTEXITCODE
 }
 finally {
-    $env:QKEYAI_TEST_DB = $null
+    $env:VTHINK_TEST_DB = $null
     if ($server) { Stop-Process -Id $server.Id -Force; $server.WaitForExit() }
     Remove-Item -Recurse -Force $folder -ErrorAction SilentlyContinue
 }

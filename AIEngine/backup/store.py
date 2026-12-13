@@ -15,6 +15,7 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 
+from .. import old_names
 from ..bundles import BundleError, KnowledgeStore, read_bundle
 from ..config import Limits
 from ..errors import BackupError
@@ -22,7 +23,7 @@ from ..ledger import Ledger
 from ..ledger.history import BACKUP_NOTE
 from . import vault
 
-FOLDERS = ("Knowledge", "Ledger", "Conversations", "Audio", "Audit", "Models/qkey_base_model")
+FOLDERS = ("Knowledge", "Ledger", "Conversations", "Audio", "Audit", "Models/vthink_base_model")
 NAME = re.compile(r"vthink-\d{8}-\d{6}\.backup")
 EVERY = timedelta(hours=24)
 DEFAULTS = {"folder": None, "keep": 14, "automatic": True}
@@ -195,7 +196,8 @@ def unpack(backup: Path, key: bytes, target: Path) -> dict:
                 if digest.hexdigest() != expected["sha256"]:
                     raise BackupError(f"A file in the backup is damaged: {name}")
         archive_path.unlink()
-        for bundle in (target / "Knowledge").glob("*.qkb"):
+        old_names.convert(target)  # a backup from before doc-v1.10
+        for bundle in (target / "Knowledge").glob("*.vkb"):
             read_bundle(bundle, Limits())
         return {"createdUtc": manifest["createdUtc"], "files": len(manifest["files"])}
     except BaseException as error:
@@ -295,7 +297,8 @@ def _files(root: Path, folders: tuple[str, ...]):
 
 def _inside(target: Path, name: str) -> Path:
     parts = PurePosixPath(name).parts
-    allowed = name == "login.json" or any(name.startswith(folder + "/") for folder in FOLDERS)
+    allowed = name == "login.json" or any(name.startswith(folder + "/")
+                                           for folder in (*FOLDERS, old_names.MODELS))
     if not allowed or ".." in parts or re.search(r'[\\:*?"<>|]', name):
         raise BackupError(f"The backup contains an unexpected file: {name}")
     return target.joinpath(*parts)

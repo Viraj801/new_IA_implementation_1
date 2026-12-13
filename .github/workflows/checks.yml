@@ -34,14 +34,14 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: QKeyAI.Web
+        working-directory: VThink.Web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: QKeyAI.Web/package-lock.json
+          cache-dependency-path: VThink.Web/package-lock.json
       - run: npm ci
       - run: npm run build
       - run: npm audit --audit-level=high
@@ -55,17 +55,17 @@ jobs:
         image: mysql:9.3
         env:
           MYSQL_ALLOW_EMPTY_PASSWORD: "yes"  # a temporary database that holds only test data
-          MYSQL_DATABASE: qkey_ai_auth
+          MYSQL_DATABASE: vthink_auth
         ports: ["3306:3306"]
         options: >-
           --health-cmd "mysqladmin ping -h 127.0.0.1" --health-interval 5s
           --health-timeout 5s --health-retries 20
     env:
-      QKEYAI_TEST_DB: Server=127.0.0.1;Port=3306;User ID=root;Database=qkey_ai_auth
+      VTHINK_TEST_DB: Server=127.0.0.1;Port=3306;User ID=root;Database=vthink_auth
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - run: mysql -h 127.0.0.1 -u root qkey_ai_auth < QKeyAI.API/Database/schema.sql
-      - run: dotnet test QKeyAI.API.Tests
+      - run: mysql -h 127.0.0.1 -u root vthink_auth < VThink.API/Database/schema.sql
+      - run: dotnet test VThink.API.Tests

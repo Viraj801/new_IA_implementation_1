@@ -1,4 +1,4 @@
-"""The .qkb file: build one, and check one completely before trusting it.
+"""The .vkb file: build one, and check one completely before trusting it.
 
 Bundle contents are never unpacked to disk, so a hostile file name cannot
 write outside the data folder.
@@ -127,7 +127,7 @@ def create_bundle(target: Path, bundle_id: str, space_id: str, title: str,
 
         write_json(METADATA, {"title": title})
         write_json(MANIFEST, {
-            "format": "qkb", "formatVersion": FORMAT_VERSION,
+            "format": "vkb", "formatVersion": FORMAT_VERSION,
             "bundleId": bundle_id, "bundleVersion": version, "spaceId": space_id,
             "createdUtc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "documents": entries,
@@ -149,7 +149,7 @@ def read_bundle(path: Path, limits: Limits = Limits()) -> BundleInfo:
         raise BundleError(f"Bundle file not found: {path}") from error
     except (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError,
             NotImplementedError, ValueError, RecursionError) as error:
-        raise BundleError(f"The bundle is damaged or is not a .qkb file: {error}") from error
+        raise BundleError(f"The bundle is damaged or is not a .vkb file: {error}") from error
 
 
 def read_extracted(path: Path, document_id: str, limits: Limits = Limits()) -> dict:
@@ -217,7 +217,7 @@ def _is_text(value) -> bool:
 
 
 def _check_manifest(manifest: dict, checksums: dict, names: set) -> None:
-    if manifest.get("format") != "qkb":
+    if manifest.get("format") not in ("vkb", "qkb"):  # the second one before doc-v1.10
         raise BundleError("This is not a VThink.SI bundle.")
     if type(manifest.get("formatVersion")) is not int \
             or manifest["formatVersion"] != FORMAT_VERSION:

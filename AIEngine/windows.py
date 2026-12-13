@@ -14,10 +14,10 @@ class ProtectionError(Exception):
 
 def key_folder() -> Path:
     """Secrets live here, in the user's Windows profile and never in the data folder."""
-    configured = os.environ.get("QKEYAI_KEY_FOLDER")
+    configured = os.environ.get("VTHINK_KEY_FOLDER")
     if configured:
         return Path(configured)
-    return Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local") / "QKeyAI"
+    return Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local") / "VThink"
 
 
 def replace(source: Path, target: Path) -> None:

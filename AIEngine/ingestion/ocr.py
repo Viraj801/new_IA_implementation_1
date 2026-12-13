@@ -24,9 +24,9 @@ def tesseract_path() -> str | None:
 
 
 def tessdata_path() -> Path:
-    configured = os.environ.get("QKEYAI_TESSDATA")
+    configured = os.environ.get("VTHINK_TESSDATA")
     return Path(configured) if configured else \
-        Path(os.environ.get("LOCALAPPDATA", Path.home())) / "QKeyAI" / "tessdata"
+        Path(os.environ.get("LOCALAPPDATA", Path.home())) / "VThink" / "tessdata"
 
 
 def available() -> bool:

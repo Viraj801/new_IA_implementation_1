@@ -20,7 +20,7 @@ from ..windows import read, replace
 from .format import (BUNDLE_ID, BundleError, BundleInfo, DocumentInput, SPACE_ID,
                      create_bundle, read_bundle, require_id)
 
-STORED_NAME = re.compile(r"(bundle_[a-z0-9_-]{1,56})\.v([0-9]{6})\.qkb")
+STORED_NAME = re.compile(r"(bundle_[a-z0-9_-]{1,56})\.v([0-9]{6})\.vkb")
 
 
 class KnowledgeStore:
@@ -144,7 +144,7 @@ class KnowledgeStore:
             entry = self._entry(catalog, bundle_id)
             destination = Path(destination)
             if destination.is_dir():
-                destination /= f"{bundle_id}.qkb"
+                destination /= f"{bundle_id}.vkb"
             if destination.exists():
                 raise BundleError(f"A file already exists: {destination}")
             temporary = destination.with_name(f".{uuid.uuid4().hex}.tmp")
@@ -273,7 +273,7 @@ class KnowledgeStore:
             for bundle_id in [b for b, entry in catalog.items() if entry["deleting"]]:
                 self._finish_delete(catalog, bundle_id)
                 messages.append(f"Finished deleting {bundle_id}")
-            for path in self.knowledge.glob("*.qkb"):
+            for path in self.knowledge.glob("*.vkb"):
                 match = STORED_NAME.fullmatch(path.name)
                 entry = catalog.get(match[1]) if match else None
                 if entry and int(match[2]) in (entry["version"], entry["previousVersion"]):
@@ -360,11 +360,11 @@ class KnowledgeStore:
                     raise BundleError(f"{document['fileName']} is already in {bundle_id}.")
 
     def _next_version(self, bundle_id: str) -> int:
-        return 1 + max(int(match[2]) for path in self.knowledge.glob("*.qkb")
+        return 1 + max(int(match[2]) for path in self.knowledge.glob("*.vkb")
                        if (match := STORED_NAME.fullmatch(path.name)) and match[1] == bundle_id)
 
     def _path(self, bundle_id: str, version: int) -> Path:
-        return self.knowledge / f"{bundle_id}.v{version:06d}.qkb"
+        return self.knowledge / f"{bundle_id}.v{version:06d}.vkb"
 
     def _entry(self, catalog: dict, bundle_id: str) -> dict:
         require_id(BUNDLE_ID, bundle_id, "bundle ID")
@@ -374,7 +374,7 @@ class KnowledgeStore:
         return entry
 
     def _remove_files(self, bundle_id: str, keep: set[int] = frozenset()) -> None:
-        for path in self.knowledge.glob("*.qkb"):
+        for path in self.knowledge.glob("*.vkb"):
             match = STORED_NAME.fullmatch(path.name)
             if match and match[1] == bundle_id and int(match[2]) not in keep:
                 path.unlink()
@@ -416,7 +416,7 @@ class KnowledgeStore:
             messages.append("The catalog was damaged and has been rebuilt")
         # Rebuilt bundles start inactive, so nothing is used without admin approval.
         catalog: dict = {}
-        for path in sorted(self.knowledge.glob("*.qkb")):
+        for path in sorted(self.knowledge.glob("*.vkb")):
             match = STORED_NAME.fullmatch(path.name)
             try:
                 info = read_bundle(path, self.limits)

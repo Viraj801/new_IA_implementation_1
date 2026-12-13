@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
-using QKeyAI.API.Database;
-using QKeyAI.API.Security;
+using VThink.API.Database;
+using VThink.API.Security;
 
-namespace QKeyAI.API.Endpoints;
+namespace VThink.API.Endpoints;
 
 /// <summary>
 /// Teaching a voice and hearing voice messages. The person's number always comes from the

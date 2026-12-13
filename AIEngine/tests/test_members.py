@@ -18,7 +18,7 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.setattr("AIEngine.config.Limits.min_free_bytes", 0)
 
     def make(name):
-        monkeypatch.setenv("QKEYAI_KEY_FOLDER", str(tmp_path / f"{name}-keys"))
+        monkeypatch.setenv("VTHINK_KEY_FOLDER", str(tmp_path / f"{name}-keys"))
         return open_store(tmp_path / name)
     return make
 
@@ -238,7 +238,7 @@ def test_a_reader_cannot_change_the_space(pc, owner, tmp_path):
     invite(owner, member)
     with pytest.raises(BundleError, match="shared space"):
         teach(member, tmp_path, "Ninety days of leave.")
-    assert member.list_bundles() == [] and not list(member.knowledge.glob("*.qkb"))
+    assert member.list_bundles() == [] and not list(member.knowledge.glob("*.vkb"))
     with pytest.raises(BundleError, match="owner"):
         Invitations(member).create("company", "Friend", "reader", "user:1")
     with pytest.raises(BundleError, match="owner"):
@@ -303,7 +303,7 @@ def test_members_and_owner_survive_a_restore(pc, owner, tmp_path, monkeypatch):
     key = vault.key_from_text(backups.create_key())
     backups.set_settings(str(tmp_path / "disk"), 5, True)
     backup = tmp_path / "disk" / backups.run({})["name"]
-    monkeypatch.setenv("QKEYAI_KEY_FOLDER", str(tmp_path / "new-keys"))
+    monkeypatch.setenv("VTHINK_KEY_FOLDER", str(tmp_path / "new-keys"))
     unpack(backup, key, tmp_path / "new.restoring")
     switch(tmp_path / "new", tmp_path / "new.restoring")
     again = Ledger(tmp_path / "new")

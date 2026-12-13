@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 
-namespace QKeyAI.API.Endpoints;
+namespace VThink.API.Endpoints;
 
 /// <summary>Passes knowledge, sharing and model management to the engine, for administrators only.</summary>
 public static partial class KnowledgeEndpoints

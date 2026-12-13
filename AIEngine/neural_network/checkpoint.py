@@ -1,6 +1,6 @@
 """Saved model versions, with checksums, activation and rollback.
 
-Models/qkey_base_model/
+Models/vthink_base_model/
     active.json                 which version is in use, and the one before it
     checkpoints/<version>/      weights.npz, tokenizer.json, info.json
                                 decision.json: how sure the model must be to answer
@@ -35,7 +35,7 @@ class Checkpoint:
 
 class ModelStore:
     def __init__(self, root: Path):
-        self.folder = Path(root) / "Models" / "qkey_base_model"
+        self.folder = Path(root) / "Models" / "vthink_base_model"
         self.checkpoints = self.folder / "checkpoints"
         self.checkpoints.mkdir(parents=True, exist_ok=True)
         self.active_path = self.folder / "active.json"

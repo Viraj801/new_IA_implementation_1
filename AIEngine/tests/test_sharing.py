@@ -29,7 +29,7 @@ def pcs(tmp_path, monkeypatch):
 
     # host 127.0.0.1 keeps the tests inside this PC, so Windows has nothing to ask about.
     def make(name, keys=None, port=None):
-        monkeypatch.setenv("QKEYAI_KEY_FOLDER", str(tmp_path / (keys or f"{name}-keys")))
+        monkeypatch.setenv("VTHINK_KEY_FOLDER", str(tmp_path / (keys or f"{name}-keys")))
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             port = port or probe.getsockname()[1]
@@ -248,7 +248,7 @@ def test_a_false_file_is_never_used(pcs, owner, tmp_path, monkeypatch):
     member = pcs("member")
     invite(owner, member)
     teach(owner, tmp_path, "Office opens at nine.")
-    false = tmp_path / "false.qkb"
+    false = tmp_path / "false.vkb"
     false.write_bytes(b"not the file that was signed")
     monkeypatch.setattr(owner.store, "shared_file", lambda space, sha256: false)
     member.sync()
@@ -304,7 +304,7 @@ def test_a_restored_owner_catches_up_before_changing_anything(pcs, owner, tmp_pa
     root, port = owner.store.root, owner.port
     backups = BackupStore(owner.store)
     import os
-    os.environ["QKEYAI_KEY_FOLDER"] = str(tmp_path / "owner-keys")
+    os.environ["VTHINK_KEY_FOLDER"] = str(tmp_path / "owner-keys")
     key = vault.key_from_text(backups.create_key())
     backups.set_settings(str(tmp_path / "disk"), 5, True)
     backup = tmp_path / "disk" / backups.run({})["name"]
@@ -363,7 +363,7 @@ def test_leaving_and_joining_again(pcs, owner, tmp_path):
     member.leave("company")
     assert [b["bundleId"] for b in member.store.list_bundles()] == [own]
     assert member.ledger.problem() is None and member.ledger.shared_spaces() == []
-    assert len(list(member.store.knowledge.glob("*.qkb"))) == 1
+    assert len(list(member.store.knowledge.glob("*.vkb"))) == 1
     invite(owner, member)
     assert found(member) == ["Twelve days of leave."]
 
@@ -379,7 +379,7 @@ def test_a_member_comes_back_on_a_new_pc(pcs, owner, tmp_path):
     backup = tmp_path / "disk" / backups.run({})["name"]
     member.turn_off()
     import os
-    os.environ["QKEYAI_KEY_FOLDER"] = str(tmp_path / "new-keys")
+    os.environ["VTHINK_KEY_FOLDER"] = str(tmp_path / "new-keys")
     unpack(backup, key, tmp_path / "new.restoring")
     switch(tmp_path / "new", tmp_path / "new.restoring")
     again = pcs("new", keys="new-keys")
@@ -413,7 +413,7 @@ def test_only_near_addresses_and_safe_connections(pcs, owner):
 
 
 def test_sharing_is_off_until_turned_on_and_remembers(pcs, tmp_path, monkeypatch):
-    monkeypatch.setenv("QKEYAI_KEY_FOLDER", str(tmp_path / "a-keys"))
+    monkeypatch.setenv("VTHINK_KEY_FOLDER", str(tmp_path / "a-keys"))
     store = open_store(tmp_path / "a")
     pc = Sharing(store, 0, call_port=None, host="127.0.0.1")
     pc.resume()

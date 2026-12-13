@@ -1,4 +1,4 @@
-"""Portable .qkb knowledge bundles."""
+"""Portable .vkb knowledge bundles."""
 from .format import BundleError, BundleInfo, DocumentInput, create_bundle, read_bundle, read_extracted
 from .store import KnowledgeStore
 

@@ -1,9 +1,9 @@
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
-using QKeyAI.API.Database;
+using VThink.API.Database;
 
-namespace QKeyAI.API.Endpoints;
+namespace VThink.API.Endpoints;
 
 /// <summary>Talks to the Python engine, which accepts requests only from this PC and this API.</summary>
 public sealed class EngineClient(HttpClient http)

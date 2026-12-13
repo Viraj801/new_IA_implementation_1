@@ -119,7 +119,7 @@ def routes(store: KnowledgeStore, drafts: DraftStore, engine: SearchEngine) -> A
     @router.post("/bundles/import")
     def import_bundle(x_actor: Actor, file: UploadFile = File()) -> BundleVersion:
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "upload.qkb"
+            path = Path(folder) / "upload.vkb"
             save_upload(file, path, store.limits.bundle_bytes)
             info = store.import_bundle(path, x_actor)
         return {"bundleId": info.bundle_id, "version": info.version}

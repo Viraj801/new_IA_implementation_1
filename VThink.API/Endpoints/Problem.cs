@@ -1,4 +1,4 @@
-namespace QKeyAI.API.Endpoints;
+namespace VThink.API.Endpoints;
 
 public static class Problem
 {

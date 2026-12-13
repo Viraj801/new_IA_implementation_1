@@ -45,7 +45,7 @@ def test_teach_check_approve_and_manage(client):
     assert client.post(f"/knowledge/bundles/{bundle}/explode").status_code == 422
     exported = client.get(f"/knowledge/bundles/{bundle}/export").content
     assert client.delete(f"/knowledge/bundles/{bundle}").status_code == 200
-    imported = client.post("/knowledge/bundles/import", files={"file": ("a.qkb", exported)})
+    imported = client.post("/knowledge/bundles/import", files={"file": ("a.vkb", exported)})
     assert imported.json()["bundleId"] == bundle
 
 

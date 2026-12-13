@@ -9,12 +9,19 @@ DATA_FOLDERS = ("Knowledge", "Working", "SearchIndex", "Models", "Conversations"
                 "Audio", "Backups", "Audit", "Ledger")
 
 
+NEW_ROOT = Path(r"C:\VThinkData") if os.name == "nt" else Path.home() / "VThinkData"
+OLD_ROOT = Path(r"C:\QKeyAIData")  # the name before doc-v1.10
+
+
 def data_root() -> Path:
-    """Data folder. Set QKEYAI_DATA_ROOT to use a different one."""
-    configured = os.environ.get("QKEYAI_DATA_ROOT")
+    """Data folder. Set VTHINK_DATA_ROOT to use a different one."""
+    configured = os.environ.get("VTHINK_DATA_ROOT")
     if configured:
         return Path(configured)
-    return Path(r"C:\QKeyAIData") if os.name == "nt" else Path.home() / "QKeyAIData"
+    if not NEW_ROOT.exists() and OLD_ROOT.exists():
+        # Starting with an empty folder would look as if all knowledge were lost.
+        raise SystemExit(f"Your data is still in {OLD_ROOT}. Run scripts\\rename-data.ps1 first.")
+    return NEW_ROOT
 
 
 @dataclass(frozen=True)

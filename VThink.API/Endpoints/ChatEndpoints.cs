@@ -1,7 +1,7 @@
-using QKeyAI.API.Database;
-using QKeyAI.API.Security;
+using VThink.API.Database;
+using VThink.API.Security;
 
-namespace QKeyAI.API.Endpoints;
+namespace VThink.API.Endpoints;
 
 public static class ChatEndpoints
 {
